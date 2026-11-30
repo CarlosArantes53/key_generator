@@ -1,6 +1,7 @@
 const TABS = [
   { id: 'password', label: '🔑 Senha' },
   { id: 'env', label: '⚙️ Script / ENV' },
+  { id: 'openssh', label: '🛡️ OpenSSH' },
 ]
 
 export default function Tabs({ active, onChange }) {

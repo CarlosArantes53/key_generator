@@ -3,8 +3,8 @@ const TOOLS = [
     id: 'keygen',
     icon: '🔑',
     name: 'Gerador de Chaves',
-    badge: 'CRYPTO · ENV',
-    desc: 'Senhas criptográficas, scripts .env e medidor de entropia',
+    badge: 'CRYPTO · SSH · ENV',
+    desc: 'Senhas criptográficas, chaves OpenSSH, scripts .env e entropia',
   },
   {
     id: 'gitcompare',
