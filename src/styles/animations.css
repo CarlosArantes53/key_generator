@@ -2,3 +2,78 @@
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+
+@keyframes ocean-float-slow {
+  0%, 100% { transform: translate3d(0, 0px, 0); }
+  50% { transform: translate3d(0, -9px, 0); }
+}
+
+@keyframes ocean-float-alt {
+  0%, 100% { transform: translate3d(0, 0px, 0); }
+  50% { transform: translate3d(0, 8px, 0); }
+}
+
+@keyframes cursor-patrol-1 {
+  0%, 100% { transform: translate3d(0px, 0px, 0); }
+  33% { transform: translate3d(20px, -12px, 0); }
+  66% { transform: translate3d(-10px, -18px, 0); }
+}
+
+@keyframes cursor-patrol-2 {
+  0%, 100% { transform: translate3d(0px, 0px, 0); }
+  40% { transform: translate3d(-18px, 12px, 0); }
+  75% { transform: translate3d(10px, 18px, 0); }
+}
+
+@keyframes cursor-patrol-3 {
+  0%, 100% { transform: translate3d(0px, 0px, 0); }
+  35% { transform: translate3d(18px, 12px, 0); }
+  70% { transform: translate3d(-10px, 5px, 0); }
+}
+
+@keyframes cursor-patrol-4 {
+  0%, 100% { transform: translate3d(0px, 0px, 0); }
+  45% { transform: translate3d(-16px, -14px, 0); }
+  80% { transform: translate3d(12px, -6px, 0); }
+}
+
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes bubble-drift {
+  0%, 100% { transform: translateY(0) scale(0.92); opacity: 0.45; }
+  50% { transform: translateY(-2.5px) scale(1.15); opacity: 0.95; }
+}
+
+.ocean-float-slow {
+  animation: ocean-float-slow 6.4s ease-in-out infinite;
+}
+
+.ocean-float-alt {
+  animation: ocean-float-alt 7.2s ease-in-out infinite;
+}
+
+.patrol-1 { animation: cursor-patrol-1 9s ease-in-out infinite; }
+.patrol-2 { animation: cursor-patrol-2 10.5s ease-in-out infinite; }
+.patrol-3 { animation: cursor-patrol-3 8.8s ease-in-out infinite; }
+.patrol-4 { animation: cursor-patrol-4 11s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ocean-float-slow,
+  .ocean-float-alt,
+  .patrol-1,
+  .patrol-2,
+  .patrol-3,
+  .patrol-4,
+  .switch-bubble {
+    animation: none !important;
+  }
+}

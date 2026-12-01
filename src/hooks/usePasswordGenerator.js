@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { generatePassword } from '../utils/crypto'
 
 /**
@@ -7,7 +7,7 @@ import { generatePassword } from '../utils/crypto'
 export function usePasswordGenerator(mode) {
   const [results, setResults] = useState([])
 
-  const generate = (options) => {
+  const generate = useCallback((options) => {
     const items = []
 
     if (mode === 'password') {
@@ -30,9 +30,9 @@ export function usePasswordGenerator(mode) {
     }
 
     setResults(items)
-  }
+  }, [mode])
 
-  const clear = () => setResults([])
+  const clear = useCallback(() => setResults([]), [])
 
   return { results, generate, clear }
 }

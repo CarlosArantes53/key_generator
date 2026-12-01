@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Tabs from './Tabs'
 import PasswordPanel from './PasswordPanel'
 import EnvPanel from './EnvPanel'
@@ -10,19 +10,37 @@ const DEFAULT_PW_OPTIONS = { length: 16, lower: true, upper: true, digits: true,
 const DEFAULT_ENV_OPTIONS = { prefix: '', length: 32, format: 'bash', count: 1 }
 const DEFAULT_SSH_OPTIONS = { algorithm: 'ed25519', comment: '' }
 
-export default function GeneratorCard({ onResults, onSshResult, onTabChange }) {
-  const [activeTab, setActiveTab] = useState('password')
+export default function GeneratorCard({
+  activeTab: controlledTab,
+  onResults,
+  onSshResult,
+  onTabChange,
+}) {
+  const [localTab, setLocalTab] = useState(controlledTab || 'password')
+  const activeTab = controlledTab ?? localTab
   const [pwOptions, setPwOptions] = useState(DEFAULT_PW_OPTIONS)
   const [envOptions, setEnvOptions] = useState(DEFAULT_ENV_OPTIONS)
   const [sshOptions, setSshOptions] = useState(DEFAULT_SSH_OPTIONS)
   const [isGeneratingSsh, setIsGeneratingSsh] = useState(false)
   const [sshError, setSshError] = useState(null)
   const { results, generate, clear } = usePasswordGenerator(activeTab)
+  const prevTabRef = useRef(activeTab)
 
-  useEffect(() => { onResults(results) }, [results, onResults])
+  useEffect(() => {
+    onResults(results)
+  }, [results, onResults])
+
+  useEffect(() => {
+    if (prevTabRef.current !== activeTab) {
+      prevTabRef.current = activeTab
+      clear()
+      setSshError(null)
+      onSshResult?.(null)
+    }
+  }, [activeTab, clear, onSshResult])
 
   const switchTab = (tab) => {
-    setActiveTab(tab)
+    setLocalTab(tab)
     clear()
     setSshError(null)
     onSshResult?.(null)

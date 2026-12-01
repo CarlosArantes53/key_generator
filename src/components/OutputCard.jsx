@@ -25,8 +25,7 @@ export default function OutputCard({ results }) {
         ))}
       </div>
       <button
-        className="btn-gen"
-        style={{ marginTop: '1rem', background: 'linear-gradient(135deg,#1e2330,#2a3040)', color: 'var(--text)', border: '1px solid var(--border)' }}
+        className="btn-secondary"
         onClick={copyAll}
       >
         {copied ? '✓ COPIADO!' : '📋 COPIAR TODOS'}

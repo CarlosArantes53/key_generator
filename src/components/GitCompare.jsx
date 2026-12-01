@@ -28,7 +28,7 @@ function renderTokens(tokens) {
   })
 }
 
-export default function GitCompare() {
+export default function GitCompare({ appTheme = 'ocean' }) {
   const [textA, setTextA] = useState(DIFF_SAMPLES.js.a)
   const [textB, setTextB] = useState(DIFF_SAMPLES.js.b)
   const [fileNameA, setFileNameA] = useState(DIFF_SAMPLES.js.fileA)
@@ -43,7 +43,11 @@ export default function GitCompare() {
   const [ignoreCase, setIgnoreCase] = useState(false)
   const [wrapLines, setWrapLines] = useState(true)
   const [inputsCollapsed, setInputsCollapsed] = useState(false)
-  const [diffTheme, setDiffTheme] = useState('dark') // 'dark' | 'light'
+  const [diffTheme, setDiffTheme] = useState(() => (appTheme === 'ground' ? 'dark' : 'light')) // 'dark' | 'light'
+
+  useEffect(() => {
+    setDiffTheme(appTheme === 'ground' ? 'dark' : 'light')
+  }, [appTheme])
 
   const [expandedFolds, setExpandedFolds] = useState({})
   const [currentHunkIndex, setCurrentHunkIndex] = useState(0)
