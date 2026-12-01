@@ -39,33 +39,33 @@
 
 .gc-wrapper[data-gc-theme="light"] {
   --gc-bg-canvas: #f3fafe;
-  --gc-bg-surface: rgba(255, 255, 255, 0.92);
+  --gc-bg-surface: rgba(255, 255, 255, 0.94);
   --gc-bg-subtle: #e6f5fd;
-  --gc-border-default: rgba(14, 165, 233, 0.28);
-  --gc-border-muted: rgba(14, 165, 233, 0.16);
+  --gc-border-default: rgba(3, 105, 161, 0.28);
+  --gc-border-muted: rgba(3, 105, 161, 0.16);
   --gc-text-main: #0c2a44;
-  --gc-text-muted: #4a6f8c;
-  --gc-text-subtle: #698ca8;
-  --gc-accent: #0284c7;
-  --gc-accent-hover: #06b6d4;
+  --gc-text-muted: #3b5e7a;
+  --gc-text-subtle: #476882;
+  --gc-accent: #0369a1;
+  --gc-accent-hover: #0e7490;
 
   --gc-diff-add-bg: #e7fbf2;
-  --gc-diff-add-border: #059669;
+  --gc-diff-add-border: #046c4e;
   --gc-diff-add-text: #065f46;
   --gc-diff-add-token: #a7f3d0;
   --gc-diff-add-gutter: #d1fae5;
 
   --gc-diff-del-bg: #ffecef;
-  --gc-diff-del-border: #dc2646;
+  --gc-diff-del-border: #a61b34;
   --gc-diff-del-text: #88132b;
   --gc-diff-del-token: #fecdd3;
   --gc-diff-del-gutter: #ffe0e5;
 
   --gc-diff-empty-bg: #f6fbfe;
   --gc-hunk-bar-bg: #ebf7fd;
-  --gc-hunk-bar-text: #3c6280;
+  --gc-hunk-bar-text: #355873;
   --gc-input-bg: #fafdff;
-  --gc-shadow: 0 12px 32px rgba(2, 132, 199, 0.10);
+  --gc-shadow: 0 12px 32px rgba(3, 105, 161, 0.10);
 }
 
 [data-theme="ground"] .gc-wrapper {
@@ -379,8 +379,37 @@
 }
 
 .gc-toggle-checkbox input {
-  accent-color: var(--gc-accent);
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--gc-border-default);
+  border-radius: 4px;
+  background-color: var(--gc-input-bg);
   cursor: pointer;
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.gc-toggle-checkbox input::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  transform: scale(0);
+  transition: transform 0.12s ease;
+  background-color: #ffffff;
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+}
+
+.gc-toggle-checkbox input:checked {
+  background-color: var(--gc-accent);
+  border-color: var(--gc-accent);
+}
+
+.gc-toggle-checkbox input:checked::before {
+  transform: scale(1);
 }
 
 /* Diff Info Header */

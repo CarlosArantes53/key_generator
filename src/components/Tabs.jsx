@@ -6,10 +6,13 @@ const TABS = [
 
 export default function Tabs({ active, onChange }) {
   return (
-    <div className="tabs">
-      {TABS.map(tab => (
+    <div className="tabs" role="tablist" aria-label="Tipo de chave">
+      {TABS.map((tab) => (
         <button
           key={tab.id}
+          type="button"
+          role="tab"
+          aria-selected={active === tab.id}
           className={`tab ${active === tab.id ? 'active' : ''}`}
           onClick={() => onChange(tab.id)}
         >

@@ -21,15 +21,25 @@ function CursorPill({ label, color, className }) {
 }
 
 function TypewriterKey({ active }) {
+  const [ready, setReady] = useState(false)
   const [phraseIdx, setPhraseIdx] = useState(0)
   const [text, setText] = useState(KEYGEN_PHRASES[0])
   const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     if (!active) {
+      setReady(false)
       setText(KEYGEN_PHRASES[0])
+      setDeleting(false)
+      setPhraseIdx(0)
       return undefined
     }
+    const id = setTimeout(() => setReady(true), 1800)
+    return () => clearTimeout(id)
+  }, [active])
+
+  useEffect(() => {
+    if (!active || !ready) return undefined
     const prefersReduced =
       window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false
     if (prefersReduced) return undefined
@@ -39,24 +49,23 @@ function TypewriterKey({ active }) {
 
     if (!deleting) {
       if (text.length < current.length) {
-        timer = setTimeout(() => setText(current.slice(0, text.length + 1)), 60)
+        timer = setTimeout(() => setText(current.slice(0, text.length + 1)), 65)
       } else {
-        timer = setTimeout(() => setDeleting(true), 1700)
+        timer = setTimeout(() => setDeleting(true), 1800)
       }
     } else if (text.length > 0) {
-      timer = setTimeout(() => setText(current.slice(0, text.length - 1)), 30)
+      timer = setTimeout(() => setText(current.slice(0, text.length - 1)), 35)
     } else {
       setDeleting(false)
       setPhraseIdx((prev) => (prev + 1) % KEYGEN_PHRASES.length)
     }
 
     return () => clearTimeout(timer)
-  }, [active, text, deleting, phraseIdx])
+  }, [active, ready, text, deleting, phraseIdx])
 
   return (
-    <span className="artifact-typewriter">
-      <span>{text}</span>
-      {active && <span className="artifact-caret" />}
+    <span className={`artifact-typewriter-text ${active ? 'is-active' : ''}`}>
+      {text || '\u00A0'}
     </span>
   )
 }
@@ -87,7 +96,7 @@ function KeygenArtifactCard({ theme, activeTypewriter }) {
         <span>.ENV</span>
         <span>ENTROPIA</span>
       </div>
-      {isOcean && <CursorPill label="128 bits" color="#0284c7" className="patrol-1" />}
+      {isOcean && <CursorPill label="128 bits" color="#0369a1" className="patrol-1" />}
     </div>
   )
 }
@@ -120,7 +129,7 @@ function GitCompareArtifactCard({ theme }) {
         <span className="stat-minus">-6</span>
         <span className="stat-muted">.patch</span>
       </div>
-      {isOcean && <CursorPill label="2 hunks" color="#0891b2" className="patrol-2" />}
+      {isOcean && <CursorPill label="2 hunks" color="#0e7490" className="patrol-2" />}
     </div>
   )
 }
@@ -153,7 +162,7 @@ function OpenSshArtifactCard({ theme }) {
           <span>ECDSA</span>
         </div>
       </div>
-      {isOcean && <CursorPill label="WebCrypto" color="#0369a1" className="patrol-3" />}
+      {isOcean && <CursorPill label="WebCrypto" color="#075985" className="patrol-3" />}
     </div>
   )
 }
@@ -168,22 +177,17 @@ function QrArtifactCard({ theme }) {
       </div>
       <div className="artifact-qr-row">
         <svg viewBox="0 0 64 64" className="artifact-qr-svg" aria-hidden="true">
-          <rect x="2" y="2" width="18" height="18" rx="3" fill="none" stroke="currentColor" strokeWidth="3.5" />
-          <rect x="7" y="7" width="8" height="8" rx="1.5" fill="currentColor" />
-          <rect x="44" y="2" width="18" height="18" rx="3" fill="none" stroke="currentColor" strokeWidth="3.5" />
-          <rect x="49" y="7" width="8" height="8" rx="1.5" fill="currentColor" />
-          <rect x="2" y="44" width="18" height="18" rx="3" fill="none" stroke="currentColor" strokeWidth="3.5" />
-          <rect x="7" y="49" width="8" height="8" rx="1.5" fill="currentColor" />
-          <rect x="26" y="6" width="5" height="5" fill="currentColor" />
-          <rect x="34" y="10" width="5" height="5" fill="currentColor" />
+          <path
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3.5"
+            d="M5 2h12a3 3 0 013 3v12a3 3 0 01-3 3H5a3 3 0 01-3-3V5a3 3 0 013-3z M47 2h12a3 3 0 013 3v12a3 3 0 01-3 3H47a3 3 0 01-3-3V5a3 3 0 013-3z M5 44h12a3 3 0 013 3v12a3 3 0 01-3 3H5a3 3 0 01-3-3V47a3 3 0 013-3z"
+          />
+          <path
+            fill="currentColor"
+            d="M8.5 7h5A1.5 1.5 0 0115 8.5v5a1.5 1.5 0 01-1.5 1.5h-5A1.5 1.5 0 017 13.5v-5A1.5 1.5 0 018.5 7z M50.5 7h5A1.5 1.5 0 0157 8.5v5a1.5 1.5 0 01-1.5 1.5h-5A1.5 1.5 0 0149 13.5v-5A1.5 1.5 0 0150.5 7z M8.5 49h5a1.5 1.5 0 011.5 1.5v5a1.5 1.5 0 01-1.5 1.5h-5A1.5 1.5 0 017 55.5v-5A1.5 1.5 0 018.5 49z M26 6h5v5h-5z M34 10h5v5h-5z M6 28h6v6H6z M14 34h6v6h-6z M44 28h6v6h-6z M52 36h8v8h-8z M28 46h7v7h-7z M42 48h6v6h-6z M52 52h8v8h-8z"
+          />
           <rect x="26" y="26" width="12" height="12" rx="2.5" fill="var(--accent)" />
-          <rect x="6" y="28" width="6" height="6" fill="currentColor" />
-          <rect x="14" y="34" width="6" height="6" fill="currentColor" />
-          <rect x="44" y="28" width="6" height="6" fill="currentColor" />
-          <rect x="52" y="36" width="8" height="8" fill="currentColor" />
-          <rect x="28" y="46" width="7" height="7" fill="currentColor" />
-          <rect x="42" y="48" width="6" height="6" fill="currentColor" />
-          <rect x="52" y="52" width="8" height="8" fill="currentColor" />
         </svg>
         <div className="artifact-qr-info">
           <h2 className="artifact-title">QR Code Studio</h2>
@@ -195,7 +199,7 @@ function QrArtifactCard({ theme }) {
         <span>PNG 4K</span>
         <span>HTML</span>
       </div>
-      {isOcean && <CursorPill label="4K HD" color="#06b6d4" className="patrol-4" />}
+      {isOcean && <CursorPill label="4K HD" color="#0f766e" className="patrol-4" />}
     </div>
   )
 }
@@ -247,61 +251,49 @@ const HUB_SLOTS = [
   },
 ]
 
-function DesktopHubSlot({ slot, parallax, theme, onSelect, isDimmed, activeTypewriter }) {
+function HubSlot({ slot, parallax, theme, isDesktop, onSelect, onPrefetch, isDimmed, activeTypewriter }) {
   const parallaxRef = useRef(null)
   const isOcean = theme === 'ocean'
 
   useEffect(() => {
     const prefersReduced =
       window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false
-    const mqDesktop = window.matchMedia?.('(min-width: 1024px)')
-    let unsubscribe = null
 
-    const sync = () => {
-      const isDesktop = mqDesktop ? mqDesktop.matches : true
-      if (isOcean && isDesktop && !prefersReduced) {
-        if (!unsubscribe) {
-          unsubscribe = parallax.subscribe((px, py) => {
-            if (!parallaxRef.current) return
-            const dx = px * slot.depth * 18
-            const dy = py * slot.depth * 14
-            const rx = -py * 4.2
-            const ry = px * 5.2
-            parallaxRef.current.style.transform = `perspective(900px) translate3d(${dx.toFixed(
-              2
-            )}px, ${dy.toFixed(2)}px, 0) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`
-          })
-        }
-      } else {
-        if (unsubscribe) {
-          unsubscribe()
-          unsubscribe = null
-        }
-        if (parallaxRef.current) {
-          parallaxRef.current.style.transform = 'none'
-        }
+    if (!isOcean || !isDesktop || isDimmed || prefersReduced) {
+      if (parallaxRef.current) {
+        parallaxRef.current.style.transform = 'none'
       }
+      return undefined
     }
 
-    sync()
-    mqDesktop?.addEventListener?.('change', sync)
-    return () => {
-      mqDesktop?.removeEventListener?.('change', sync)
-      if (unsubscribe) unsubscribe()
-    }
-  }, [parallax, slot.depth, isOcean])
+    const unsubscribe = parallax.subscribe((px, py) => {
+      if (!parallaxRef.current) return
+      const dx = px * slot.depth * 18
+      const dy = py * slot.depth * 14
+      const rx = -py * 4.2
+      const ry = px * 5.2
+      parallaxRef.current.style.transform = `perspective(900px) translate3d(${dx.toFixed(
+        2
+      )}px, ${dy.toFixed(2)}px, 0) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`
+    })
+
+    return () => unsubscribe()
+  }, [parallax, slot.depth, isOcean, isDesktop, isDimmed])
 
   const { Card } = slot
+  const tiltTransform = isOcean && isDesktop ? `rotate(${slot.tilt}deg)` : 'none'
 
   return (
     <div className={`hub-slot ${slot.slotClass} ${isDimmed ? 'is-dimmed' : ''}`}>
       <div ref={parallaxRef} className="hub-slot-parallax">
-        <div className={isOcean ? slot.floatClass : ''}>
+        <div className={isOcean && isDesktop ? slot.floatClass : ''}>
           <button
             type="button"
             onClick={() => onSelect(slot.tool, slot.keygenTab)}
+            onPointerEnter={() => onPrefetch?.(slot.tool)}
+            onFocus={() => onPrefetch?.(slot.tool)}
             aria-label={slot.ariaLabel}
-            style={{ transform: isOcean ? `rotate(${slot.tilt}deg)` : 'none' }}
+            style={{ transform: tiltTransform }}
             className="hub-slot-btn"
           >
             <Card theme={theme} activeTypewriter={activeTypewriter} />
@@ -312,44 +304,37 @@ function DesktopHubSlot({ slot, parallax, theme, onSelect, isDimmed, activeTypew
   )
 }
 
-export default function HubCards({ parallax, theme, onSelect, isDimmed }) {
-  const [isDesktop, setIsDesktop] = useState(null)
+export default function HubCards({ parallax, theme, onSelect, onPrefetch, isDimmed }) {
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia?.('(min-width: 1024px)')?.matches ?? false
+      : false
+  )
 
   useEffect(() => {
     const mqDesktop = window.matchMedia?.('(min-width: 1024px)')
-    const sync = () => setIsDesktop(mqDesktop ? mqDesktop.matches : true)
+    if (!mqDesktop) return undefined
+    const sync = () => setIsDesktop(mqDesktop.matches)
     sync()
-    mqDesktop?.addEventListener?.('change', sync)
-    return () => mqDesktop?.removeEventListener?.('change', sync)
+    mqDesktop.addEventListener?.('change', sync)
+    return () => mqDesktop.removeEventListener?.('change', sync)
   }, [])
 
   return (
-    <>
+    <div className="hub-cards-layer">
       {HUB_SLOTS.map((slot) => (
-        <DesktopHubSlot
+        <HubSlot
           key={slot.id}
           slot={slot}
           parallax={parallax}
           theme={theme}
+          isDesktop={isDesktop}
           onSelect={onSelect}
+          onPrefetch={onPrefetch}
           isDimmed={isDimmed}
-          activeTypewriter={isDesktop === true && !isDimmed}
+          activeTypewriter={!isDimmed}
         />
       ))}
-
-      <div className="hub-mobile-grid">
-        {HUB_SLOTS.map(({ id, tool, keygenTab, ariaLabel, Card }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => onSelect(tool, keygenTab)}
-            aria-label={ariaLabel}
-            className="hub-mobile-btn"
-          >
-            <Card theme={theme} activeTypewriter={isDesktop === false && !isDimmed} />
-          </button>
-        ))}
-      </div>
-    </>
+    </div>
   )
 }

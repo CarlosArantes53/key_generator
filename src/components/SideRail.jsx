@@ -6,7 +6,7 @@ const NAV_ITEMS = [
   { id: 'qrcode', tool: 'qrcode', keygenTab: null, label: 'QR Studio', icon: QrIcon },
 ]
 
-export default function SideRail({ activeTool, keygenTab, onNavigate, theme, onToggleTheme }) {
+export default function SideRail({ activeTool, keygenTab, onNavigate, onPrefetch, theme, onToggleTheme }) {
   const isItemActive = (item) => {
     if (item.tool === null) return activeTool === null
     if (item.tool === 'keygen') {
@@ -40,6 +40,8 @@ export default function SideRail({ activeTool, keygenTab, onNavigate, theme, onT
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.tool, item.keygenTab)}
+                onPointerEnter={() => item.tool && onPrefetch?.(item.tool)}
+                onFocus={() => item.tool && onPrefetch?.(item.tool)}
                 aria-label={item.label}
                 aria-current={active ? 'page' : undefined}
                 className={`rail-btn ${active ? 'is-active' : ''}`}
@@ -79,6 +81,8 @@ export default function SideRail({ activeTool, keygenTab, onNavigate, theme, onT
               key={item.id}
               type="button"
               onClick={() => onNavigate(item.tool, item.keygenTab)}
+              onPointerEnter={() => item.tool && onPrefetch?.(item.tool)}
+              onFocus={() => item.tool && onPrefetch?.(item.tool)}
               aria-current={active ? 'page' : undefined}
               className={`dock-btn ${active ? 'is-active' : ''}`}
             >

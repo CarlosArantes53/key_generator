@@ -13,6 +13,11 @@
   50% { transform: translate3d(0, 8px, 0); }
 }
 
+@keyframes ocean-blob-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(24px, -18px, 0) scale(1.06); }
+}
+
 @keyframes cursor-patrol-1 {
   0%, 100% { transform: translate3d(0px, 0px, 0); }
   33% { transform: translate3d(20px, -12px, 0); }
@@ -53,6 +58,11 @@
   50% { transform: translateY(-2.5px) scale(1.15); opacity: 0.95; }
 }
 
+@keyframes caret-blink {
+  0%, 49% { border-right-color: var(--accent); }
+  50%, 100% { border-right-color: transparent; }
+}
+
 .ocean-float-slow {
   animation: ocean-float-slow 6.4s ease-in-out infinite;
 }
@@ -66,14 +76,27 @@
 .patrol-3 { animation: cursor-patrol-3 8.8s ease-in-out infinite; }
 .patrol-4 { animation: cursor-patrol-4 11s ease-in-out infinite; }
 
+.is-paused .ocean-mesh-blob,
+.is-paused .ocean-float-slow,
+.is-paused .ocean-float-alt,
+.is-paused .patrol-1,
+.is-paused .patrol-2,
+.is-paused .patrol-3,
+.is-paused .patrol-4,
+.is-paused .switch-bubble {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .ocean-mesh-blob,
   .ocean-float-slow,
   .ocean-float-alt,
   .patrol-1,
   .patrol-2,
   .patrol-3,
   .patrol-4,
-  .switch-bubble {
+  .switch-bubble,
+  .artifact-typewriter-text.is-active {
     animation: none !important;
   }
 }

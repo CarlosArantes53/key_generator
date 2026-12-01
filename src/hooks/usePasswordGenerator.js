@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { generatePassword } from '../utils/crypto'
 
 /**
- * @param {'password'|'env'} mode
+ * @param {'password'|'env'|'openssh'} mode
  */
 export function usePasswordGenerator(mode) {
   const [results, setResults] = useState([])
@@ -11,9 +11,9 @@ export function usePasswordGenerator(mode) {
     const items = []
 
     if (mode === 'password') {
-      const { length, lower, upper, digits, symbols, count } = options
+      const { length, lower, upper, digits, symbols, excludeAmbiguous, count } = options
       for (let i = 0; i < count; i++) {
-        items.push(generatePassword(length, lower, upper, digits, symbols))
+        items.push(generatePassword(length, lower, upper, digits, symbols, excludeAmbiguous))
       }
     } else {
       const { prefix, length, format, count } = options

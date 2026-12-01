@@ -1,21 +1,95 @@
-import { useEffect, useRef } from 'react'
-import { initOceanFluid } from '../utils/oceanFluid'
+import { useEffect, useRef, useState } from 'react'
 
-export default function ThemeBackground({ theme }) {
+function isWebGlEligible() {
+  if (typeof window === 'undefined') return false
+  const desktopFine = window.matchMedia?.('(pointer: fine) and (min-width: 1024px)')?.matches ?? false
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false
+  const saveData = Boolean(navigator.connection?.saveData)
+  const cores = navigator.hardwareConcurrency ?? 4
+  return desktopFine && !reducedMotion && !saveData && cores >= 4
+}
+
+export default function ThemeBackground({ theme, paused = false }) {
   const canvasRef = useRef(null)
+  const fluidRef = useRef(null)
+  const [canvasActive, setCanvasActive] = useState(false)
 
   useEffect(() => {
-    if (theme !== 'ocean' || !canvasRef.current) return undefined
-    const cleanup = initOceanFluid(canvasRef.current)
-    return () => {
-      cleanup?.()
+    if (theme !== 'ocean') {
+      const handle = fluidRef.current
+      fluidRef.current = null
+      if (handle) {
+        setTimeout(() => handle.destroy?.(), 0)
+      }
+      setCanvasActive(false)
+      return undefined
     }
-  }, [theme])
+
+    if (!isWebGlEligible()) return undefined
+
+    let cancelled = false
+
+    const activateFluid = () => {
+      if (cancelled || fluidRef.current) return
+      setCanvasActive(true)
+    }
+
+    const onFirstPointer = () => {
+      if (!paused) activateFluid()
+    }
+
+    window.addEventListener('pointermove', onFirstPointer, { once: true, passive: true })
+    return () => {
+      cancelled = true
+      window.removeEventListener('pointermove', onFirstPointer)
+    }
+  }, [theme, paused])
+
+  useEffect(() => {
+    if (theme !== 'ocean' || !canvasActive || !canvasRef.current || fluidRef.current) {
+      return undefined
+    }
+
+    let disposed = false
+    import('../utils/oceanFluid')
+      .then(({ initOceanFluid }) => {
+        if (disposed || !canvasRef.current) return
+        const handle = initOceanFluid(canvasRef.current)
+        if (!handle) {
+          setCanvasActive(false)
+          return
+        }
+        fluidRef.current = handle
+        if (paused) handle.setPaused(true)
+      })
+      .catch(() => {
+        if (!disposed) setCanvasActive(false)
+      })
+
+    return () => {
+      disposed = true
+    }
+  }, [theme, canvasActive, paused])
+
+  useEffect(() => {
+    fluidRef.current?.setPaused?.(paused || theme !== 'ocean')
+  }, [paused, theme])
+
+  useEffect(() => {
+    return () => {
+      const handle = fluidRef.current
+      fluidRef.current = null
+      handle?.destroy?.()
+    }
+  }, [])
 
   if (theme === 'ocean') {
     return (
-      <div className="theme-bg theme-bg-ocean" aria-hidden="true">
-        <canvas ref={canvasRef} className="ocean-fluid-canvas" />
+      <div className={`theme-bg theme-bg-ocean ${paused ? 'is-paused' : ''}`} aria-hidden="true">
+        <div className="ocean-mesh-blob blob-1" />
+        <div className="ocean-mesh-blob blob-2" />
+        <div className="ocean-mesh-blob blob-3" />
+        {canvasActive && <canvas ref={canvasRef} className="ocean-fluid-canvas" />}
       </div>
     )
   }
@@ -30,12 +104,7 @@ export default function ThemeBackground({ theme }) {
         </defs>
         <rect width="100%" height="100%" fill="url(#ground-arch-grid)" />
       </svg>
-      <svg
-        className="ground-strata-svg"
-        viewBox="0 0 1440 340"
-        preserveAspectRatio="none"
-      >
-        {/* Solid opaque geological strata bands: brown & forest green, crisp 2px borders, zero gradients */}
+      <svg className="ground-strata-svg" viewBox="0 0 1440 340" preserveAspectRatio="none">
         <path
           d="M0,190 L240,165 L520,205 L820,150 L1140,185 L1440,145 L1440,340 L0,340 Z"
           fill="#2a1f16"

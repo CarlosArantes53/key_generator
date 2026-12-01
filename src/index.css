@@ -1,5 +1,3 @@
 @import "./styles/theme.css";
-@import "./styles/global.css";
-@import "./styles/gitcompare.css";
-@import "./styles/qrcode.css";
+@import "./styles/hub.css";
 @import "./styles/animations.css";

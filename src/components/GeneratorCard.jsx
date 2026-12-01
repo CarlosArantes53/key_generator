@@ -6,7 +6,15 @@ import SshPanel from './SshPanel'
 import { usePasswordGenerator } from '../hooks/usePasswordGenerator'
 import { generateOpenSshKeyPair } from '../utils/openssh'
 
-const DEFAULT_PW_OPTIONS = { length: 16, lower: true, upper: true, digits: true, symbols: true, count: 1 }
+const DEFAULT_PW_OPTIONS = {
+  length: 16,
+  lower: true,
+  upper: true,
+  digits: true,
+  symbols: true,
+  excludeAmbiguous: false,
+  count: 1,
+}
 const DEFAULT_ENV_OPTIONS = { prefix: '', length: 32, format: 'bash', count: 1 }
 const DEFAULT_SSH_OPTIONS = { algorithm: 'ed25519', comment: '' }
 
@@ -64,6 +72,11 @@ export default function GeneratorCard({
     generate(activeTab === 'password' ? pwOptions : envOptions)
   }
 
+  const onFormSubmit = (e) => {
+    e.preventDefault()
+    if (!isGeneratingSsh) handleGenerate()
+  }
+
   const buttonLabel = isGeneratingSsh
     ? '⏳ GERANDO PAR SSH...'
     : activeTab === 'openssh'
@@ -71,7 +84,7 @@ export default function GeneratorCard({
       : '▶ GERAR'
 
   return (
-    <div className="card">
+    <form className="card" onSubmit={onFormSubmit}>
       <div className="section-title">// configurações</div>
 
       <Tabs active={activeTab} onChange={switchTab} />
@@ -81,12 +94,14 @@ export default function GeneratorCard({
       <SshPanel active={activeTab === 'openssh'} options={sshOptions} onChange={setSshOptions} />
 
       {sshError && activeTab === 'openssh' && (
-        <div className="ssh-error">{sshError}</div>
+        <div className="ssh-error" role="alert" aria-live="polite">
+          {sshError}
+        </div>
       )}
 
-      <button className="btn-gen" onClick={handleGenerate} disabled={isGeneratingSsh}>
+      <button type="submit" className="btn-gen" disabled={isGeneratingSsh}>
         {buttonLabel}
       </button>
-    </div>
+    </form>
   )
 }

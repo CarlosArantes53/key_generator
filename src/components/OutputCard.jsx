@@ -17,17 +17,14 @@ export default function OutputCard({ results }) {
   const copyAll = () => copy(results.join('\n'))
 
   return (
-    <div className="card" ref={cardRef}>
+    <div className="card" ref={cardRef} aria-live="polite">
       <div className="section-title">// resultado</div>
       <div className="output-area">
         {results.map((text, i) => (
           <OutputRow key={`${text}-${i}`} text={text} delay={i * 60} />
         ))}
       </div>
-      <button
-        className="btn-secondary"
-        onClick={copyAll}
-      >
+      <button type="button" className="btn-secondary" onClick={copyAll}>
         {copied ? '✓ COPIADO!' : '📋 COPIAR TODOS'}
       </button>
     </div>

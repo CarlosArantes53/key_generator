@@ -13,21 +13,22 @@ function getCliCommand(algorithm, comment) {
 
 export default function SshPanel({ active, options, onChange }) {
   const { algorithm, comment } = options
-  const currentAlg = SSH_ALGORITHMS.find(a => a.id === algorithm) || SSH_ALGORITHMS[0]
+  const currentAlg = SSH_ALGORITHMS.find((a) => a.id === algorithm) || SSH_ALGORITHMS[0]
   const cliEquivalent = getCliCommand(algorithm, comment)
 
   return (
-    <div id="tab-openssh" className={`panel ${active ? 'active' : ''}`}>
+    <div id="tab-openssh" role="tabpanel" className={`panel ${active ? 'active' : ''}`}>
       <div className="field">
-        <label>
+        <span className="field-label">
           Algoritmo &amp; Tamanho: <span>{currentAlg.label}</span>
-        </label>
+        </span>
         <div className="ssh-alg-grid">
-          {SSH_ALGORITHMS.map(alg => (
+          {SSH_ALGORITHMS.map((alg) => (
             <button
               key={alg.id}
               type="button"
               className={`ssh-alg-btn ${algorithm === alg.id ? 'active' : ''}`}
+              aria-pressed={algorithm === alg.id}
               onClick={() => onChange({ ...options, algorithm: alg.id })}
             >
               <span className="ssh-alg-name">{alg.label}</span>
@@ -39,13 +40,14 @@ export default function SshPanel({ active, options, onChange }) {
       </div>
 
       <div className="field">
-        <label>Comentário da chave (opcional, ex: user@host)</label>
+        <label htmlFor="ssh-comment-input">Comentário da chave (opcional, ex: user@host)</label>
         <div className="env-field">
           <input
+            id="ssh-comment-input"
             type="text"
             placeholder="dev@workstation"
             value={comment}
-            onChange={e => onChange({ ...options, comment: e.target.value })}
+            onChange={(e) => onChange({ ...options, comment: e.target.value })}
           />
         </div>
       </div>

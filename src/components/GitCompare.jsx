@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
+import '../styles/gitcompare.css'
 import {
   computeFullDiff,
   buildSplitRows,

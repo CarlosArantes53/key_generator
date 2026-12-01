@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import '../styles/workspace.css'
 import Footer from './Footer'
 
 const WORKSPACE_TABS = [
@@ -8,13 +9,24 @@ const WORKSPACE_TABS = [
   { id: 'qrcode', tool: 'qrcode', keygenTab: null, label: '🔳 QR Studio' },
 ]
 
+const TOOL_TITLES = {
+  keygen: 'Gerador de Senhas, .ENV e Chaves OpenSSH',
+  gitcompare: 'Git Code Compare — Myers Diff',
+  qrcode: 'QR Code Studio Vetorial',
+}
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]):not([tabindex="-1"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
 export default function ToolWorkspace({
   activeTool,
   keygenTab,
   onNavigate,
+  onPrefetch,
   onClose,
   children,
 }) {
+  const sheetRef = useRef(null)
   const closeBtnRef = useRef(null)
   const previousFocusRef = useRef(null)
 
@@ -26,8 +38,29 @@ export default function ToolWorkspace({
     closeBtnRef.current?.focus()
 
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') {
+        onClose()
+        return
+      }
+      if (e.key === 'Tab' && sheetRef.current) {
+        const focusables = Array.from(sheetRef.current.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
+          (el) => el.offsetParent !== null || el === document.activeElement
+        )
+        if (focusables.length === 0) return
+        const first = focusables[0]
+        const last = focusables[focusables.length - 1]
+        if (e.shiftKey) {
+          if (document.activeElement === first || !sheetRef.current.contains(document.activeElement)) {
+            e.preventDefault()
+            last.focus()
+          }
+        } else if (document.activeElement === last || !sheetRef.current.contains(document.activeElement)) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
     }
+
     window.addEventListener('keydown', onKeyDown)
     return () => {
       window.removeEventListener('keydown', onKeyDown)
@@ -60,12 +93,16 @@ export default function ToolWorkspace({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Ferramenta ${activeTool}`}
+      aria-labelledby="ws-dialog-title"
       className="workspace-overlay"
     >
       <div className="workspace-backdrop" onClick={onClose} />
 
-      <div className={`workspace-sheet ${sizeClass}`}>
+      <div ref={sheetRef} className={`workspace-sheet ${sizeClass}`}>
+        <h2 id="ws-dialog-title" className="sr-only">
+          {TOOL_TITLES[activeTool] || 'Ferramenta DevSwiss'}
+        </h2>
+
         <div className="workspace-topbar">
           <div role="tablist" aria-label="Alternar ferramenta" className="workspace-tabs">
             {WORKSPACE_TABS.map((tab) => {
@@ -77,6 +114,8 @@ export default function ToolWorkspace({
                   role="tab"
                   aria-selected={active}
                   onClick={() => onNavigate(tab.tool, tab.keygenTab)}
+                  onPointerEnter={() => onPrefetch?.(tab.tool)}
+                  onFocus={() => onPrefetch?.(tab.tool)}
                   className={`workspace-tab ${active ? 'is-active' : ''}`}
                 >
                   {tab.label}

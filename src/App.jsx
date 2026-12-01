@@ -1,18 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import ThemeBackground from './components/ThemeBackground'
 import SideRail from './components/SideRail'
 import ThemeSwitch from './components/ThemeSwitch'
 import HubCards from './components/HubCards'
-import OceanCursorBadge from './components/OceanCursorBadge'
-import ToolWorkspace from './components/ToolWorkspace'
-import GeneratorCard from './components/GeneratorCard'
-import OutputCard from './components/OutputCard'
-import SshOutputCard from './components/SshOutputCard'
-import EntropyMeter from './components/EntropyMeter'
-import EntropyTable from './components/EntropyTable'
-import GitCompare from './components/GitCompare'
-import QrGenerator from './components/QrGenerator'
 import useParallax from './hooks/useParallax'
+
+const loadToolWorkspace = () => import('./components/ToolWorkspace')
+const loadKeygenWorkspace = () => import('./components/KeygenWorkspace')
+const loadGitCompare = () => import('./components/GitCompare')
+const loadQrGenerator = () => import('./components/QrGenerator')
+const loadCursorBadge = () => import('./components/OceanCursorBadge')
+
+const ToolWorkspace = lazy(loadToolWorkspace)
+const KeygenWorkspace = lazy(loadKeygenWorkspace)
+const GitCompare = lazy(loadGitCompare)
+const QrGenerator = lazy(loadQrGenerator)
+const OceanCursorBadge = lazy(loadCursorBadge)
 
 const THEME_STORAGE_KEY = 'devswiss-theme'
 
@@ -27,17 +30,48 @@ function getInitialTheme() {
   return 'ocean'
 }
 
+function parseHashRoute(hash) {
+  const clean = (hash || '').replace(/^#\/?/, '').toLowerCase()
+  if (clean === 'password') return { tool: 'keygen', keygenTab: 'password' }
+  if (clean === 'env') return { tool: 'keygen', keygenTab: 'env' }
+  if (clean === 'openssh') return { tool: 'keygen', keygenTab: 'openssh' }
+  if (clean === 'gitcompare') return { tool: 'gitcompare', keygenTab: null }
+  if (clean === 'qrcode') return { tool: 'qrcode', keygenTab: null }
+  return { tool: null, keygenTab: null }
+}
+
+function toHashRoute(tool, keygenTab) {
+  if (!tool) return ''
+  if (tool === 'keygen') return `#${keygenTab || 'password'}`
+  return `#${tool}`
+}
+
 export default function App() {
   const [theme, setTheme] = useState(getInitialTheme)
-  const [activeTool, setActiveTool] = useState(null)
-  const [keygenTab, setKeygenTab] = useState('password')
+  const [activeTool, setActiveTool] = useState(() =>
+    typeof window !== 'undefined' ? parseHashRoute(window.location.hash).tool : null
+  )
+  const [keygenTab, setKeygenTab] = useState(() =>
+    typeof window !== 'undefined'
+      ? parseHashRoute(window.location.hash).keygenTab || 'password'
+      : 'password'
+  )
   const [results, setResults] = useState([])
   const [sshResult, setSshResult] = useState(null)
+  const [isDesktopFine, setIsDesktopFine] = useState(false)
 
   const isOcean = theme === 'ocean'
   const hasWorkspace = activeTool !== null
   const parallax = useParallax(isOcean && !hasWorkspace)
   const heroParallaxRef = useRef(null)
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(pointer: fine) and (min-width: 1024px)')
+    const sync = () => setIsDesktopFine(Boolean(mq?.matches))
+    sync()
+    mq?.addEventListener?.('change', sync)
+    return () => mq?.removeEventListener?.('change', sync)
+  }, [])
 
   useEffect(() => {
     const root = document.documentElement
@@ -52,6 +86,20 @@ export default function App() {
       // Ignore storage access restrictions
     }
   }, [theme])
+
+  useEffect(() => {
+    const syncFromHash = () => {
+      const parsed = parseHashRoute(window.location.hash)
+      setActiveTool(parsed.tool)
+      if (parsed.keygenTab) setKeygenTab(parsed.keygenTab)
+    }
+    window.addEventListener('hashchange', syncFromHash)
+    window.addEventListener('popstate', syncFromHash)
+    return () => {
+      window.removeEventListener('hashchange', syncFromHash)
+      window.removeEventListener('popstate', syncFromHash)
+    }
+  }, [])
 
   useEffect(() => {
     const prefersReduced =
@@ -93,21 +141,92 @@ export default function App() {
     setTheme((prev) => (prev === 'ocean' ? 'ground' : 'ocean'))
   }, [])
 
+  const prefetchTool = useCallback((tool) => {
+    loadToolWorkspace()
+    if (tool === 'keygen') loadKeygenWorkspace()
+    else if (tool === 'gitcompare') loadGitCompare()
+    else if (tool === 'qrcode') loadQrGenerator()
+  }, [])
+
   const handleNavigate = useCallback((tool, subTab = null) => {
     setActiveTool(tool)
+    const nextKeygenTab = tool === 'keygen' && subTab ? subTab : keygenTab
     if (tool === 'keygen' && subTab) {
       setKeygenTab(subTab)
     }
-  }, [])
+
+    const nextHash = toHashRoute(tool, nextKeygenTab)
+    if (typeof window !== 'undefined') {
+      if (nextHash) {
+        if (window.location.hash !== nextHash) {
+          window.history.pushState(null, '', nextHash)
+        }
+      } else if (window.location.hash) {
+        window.history.pushState(null, '', window.location.pathname + window.location.search)
+      }
+    }
+  }, [keygenTab])
+
+  const handleKeygenTabChange = useCallback((tab) => {
+    setKeygenTab(tab)
+    if (typeof window !== 'undefined' && activeTool === 'keygen') {
+      const nextHash = `#${tab}`
+      if (window.location.hash !== nextHash) {
+        window.history.replaceState(null, '', nextHash)
+      }
+    }
+  }, [activeTool])
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      const target = e.target
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return
+      }
+
+      if (e.key === 't' || e.key === 'T') {
+        e.preventDefault()
+        toggleTheme()
+        return
+      }
+
+      if (!hasWorkspace) {
+        if (e.key === '1') {
+          e.preventDefault()
+          handleNavigate('keygen', 'password')
+        } else if (e.key === '2') {
+          e.preventDefault()
+          handleNavigate('keygen', 'openssh')
+        } else if (e.key === '3') {
+          e.preventDefault()
+          handleNavigate('gitcompare')
+        } else if (e.key === '4') {
+          e.preventDefault()
+          handleNavigate('qrcode')
+        }
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [hasWorkspace, handleNavigate, toggleTheme])
 
   return (
     <div className={`app-shell ${isOcean ? 'theme-ocean' : 'theme-ground'}`}>
-      <ThemeBackground theme={theme} />
+      <ThemeBackground theme={theme} paused={hasWorkspace} />
 
       <SideRail
         activeTool={activeTool}
         keygenTab={keygenTab}
         onNavigate={handleNavigate}
+        onPrefetch={prefetchTool}
         theme={theme}
         onToggleTheme={toggleTheme}
       />
@@ -139,6 +258,8 @@ export default function App() {
               type="button"
               className="hub-cta-primary"
               onClick={() => handleNavigate('keygen', 'password')}
+              onPointerEnter={() => prefetchTool('keygen')}
+              onFocus={() => prefetchTool('keygen')}
             >
               Gerar chaves
             </button>
@@ -146,6 +267,8 @@ export default function App() {
               type="button"
               className="hub-cta-secondary"
               onClick={() => handleNavigate('gitcompare')}
+              onPointerEnter={() => prefetchTool('gitcompare')}
+              onFocus={() => prefetchTool('gitcompare')}
             >
               Git Compare
             </button>
@@ -153,13 +276,15 @@ export default function App() {
               type="button"
               className="hub-cta-secondary"
               onClick={() => handleNavigate('qrcode')}
+              onPointerEnter={() => prefetchTool('qrcode')}
+              onFocus={() => prefetchTool('qrcode')}
             >
               QR Studio
             </button>
           </div>
 
           <p className="hub-hint">
-            Clique em qualquer módulo ao redor ou navegue pela barra lateral
+            Clique em um módulo, use a barra lateral ou teclas 1–4 · T alterna tema
           </p>
         </div>
 
@@ -167,41 +292,49 @@ export default function App() {
           parallax={parallax}
           theme={theme}
           onSelect={handleNavigate}
+          onPrefetch={prefetchTool}
           isDimmed={hasWorkspace}
         />
       </main>
 
-      <OceanCursorBadge theme={theme} hidden={hasWorkspace} />
+      {isOcean && !hasWorkspace && isDesktopFine && (
+        <Suspense fallback={null}>
+          <OceanCursorBadge theme={theme} hidden={hasWorkspace} />
+        </Suspense>
+      )}
 
-      <ToolWorkspace
-        activeTool={activeTool}
-        keygenTab={keygenTab}
-        onNavigate={handleNavigate}
-        onClose={() => setActiveTool(null)}
-      >
-        {activeTool === 'keygen' && (
-          <div className="ws-keygen-stack">
-            <GeneratorCard
-              activeTab={keygenTab}
-              onResults={setResults}
-              onSshResult={setSshResult}
-              onTabChange={setKeygenTab}
-            />
-            <OutputCard results={results} />
-            <SshOutputCard result={sshResult} />
-            {keygenTab !== 'openssh' && (
-              <>
-                <EntropyMeter />
-                <EntropyTable />
-              </>
-            )}
-          </div>
-        )}
-
-        {activeTool === 'gitcompare' && <GitCompare appTheme={theme} />}
-
-        {activeTool === 'qrcode' && <QrGenerator />}
-      </ToolWorkspace>
+      {hasWorkspace && (
+        <Suspense fallback={null}>
+          <ToolWorkspace
+            activeTool={activeTool}
+            keygenTab={keygenTab}
+            onNavigate={handleNavigate}
+            onPrefetch={prefetchTool}
+            onClose={() => handleNavigate(null)}
+          >
+            <Suspense
+              fallback={
+                <div className="workspace-skeleton" role="status" aria-live="polite">
+                  <span>Carregando ferramenta…</span>
+                </div>
+              }
+            >
+              {activeTool === 'keygen' && (
+                <KeygenWorkspace
+                  keygenTab={keygenTab}
+                  onTabChange={handleKeygenTabChange}
+                  results={results}
+                  onResults={setResults}
+                  sshResult={sshResult}
+                  onSshResult={setSshResult}
+                />
+              )}
+              {activeTool === 'gitcompare' && <GitCompare appTheme={theme} />}
+              {activeTool === 'qrcode' && <QrGenerator />}
+            </Suspense>
+          </ToolWorkspace>
+        </Suspense>
+      )}
     </div>
   )
 }

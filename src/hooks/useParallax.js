@@ -1,23 +1,24 @@
 import { useEffect, useMemo, useRef } from 'react'
 
 /**
- * Smooth 60fps pointer parallax engine with idle ambient drift.
- * Active only when `enabled` is true (Ocean mode); in Ground mode, resets
- * immediately to (0, 0) and stops the RAF loop.
+ * On-demand pointer parallax engine (desktop fine-pointer only).
+ * Runs RAF only while converging toward the pointer target and stops automatically at rest.
  */
 export default function useParallax(enabled = true) {
   const coordsRef = useRef({ x: 0, y: 0 })
   const targetRef = useRef({ x: 0, y: 0 })
   const subscribersRef = useRef(new Set())
-  const lastPointerAtRef = useRef(0)
   const loopControlRef = useRef({ start: () => {}, stop: () => {} })
 
   useEffect(() => {
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    const desktopFine =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(pointer: fine) and (min-width: 1024px)')?.matches
 
-    if (!enabled || prefersReduced) {
+    if (!enabled || prefersReduced || !desktopFine) {
       coordsRef.current = { x: 0, y: 0 }
       targetRef.current = { x: 0, y: 0 }
       subscribersRef.current.forEach((cb) => cb(0, 0))
@@ -34,38 +35,32 @@ export default function useParallax(enabled = true) {
       }
     }
 
-    const tick = (now) => {
+    const tick = () => {
       if (subscribersRef.current.size === 0 || document.hidden) {
         rafId = null
         return
       }
 
-      const idleElapsed = now - lastPointerAtRef.current
-      const isIdle = lastPointerAtRef.current === 0 || idleElapsed > 3200
+      const dx = targetRef.current.x - coordsRef.current.x
+      const dy = targetRef.current.y - coordsRef.current.y
 
-      let desiredX = targetRef.current.x
-      let desiredY = targetRef.current.y
-
-      if (isIdle) {
-        const t = now * 0.001
-        desiredX = Math.sin(t * 0.42) * 0.22
-        desiredY = Math.cos(t * 0.31) * 0.16
+      if (Math.abs(dx) < 0.002 && Math.abs(dy) < 0.002) {
+        coordsRef.current.x = targetRef.current.x
+        coordsRef.current.y = targetRef.current.y
+        subscribersRef.current.forEach((cb) => cb(coordsRef.current.x, coordsRef.current.y))
+        rafId = null
+        return
       }
 
-      const ease = 0.075
-      coordsRef.current.x += (desiredX - coordsRef.current.x) * ease
-      coordsRef.current.y += (desiredY - coordsRef.current.y) * ease
-
-      const { x, y } = coordsRef.current
-      subscribersRef.current.forEach((cb) => cb(x, y))
-
+      const ease = 0.12
+      coordsRef.current.x += dx * ease
+      coordsRef.current.y += dy * ease
+      subscribersRef.current.forEach((cb) => cb(coordsRef.current.x, coordsRef.current.y))
       rafId = requestAnimationFrame(tick)
     }
 
     const startLoop = () => {
-      if (rafId !== null || document.hidden || subscribersRef.current.size === 0) {
-        return
-      }
+      if (rafId !== null || document.hidden || subscribersRef.current.size === 0) return
       rafId = requestAnimationFrame(tick)
     }
 
@@ -78,28 +73,22 @@ export default function useParallax(enabled = true) {
       const ny = (e.clientY / vh) * 2 - 1
       targetRef.current.x = Math.max(-1, Math.min(1, nx))
       targetRef.current.y = Math.max(-1, Math.min(1, ny))
-      lastPointerAtRef.current = performance.now()
+      startLoop()
     }
 
     const onPointerLeave = () => {
       targetRef.current.x = 0
       targetRef.current.y = 0
-      lastPointerAtRef.current = 0
+      startLoop()
     }
 
     const onVisibilityChange = () => {
-      if (document.hidden) {
-        stopLoop()
-      } else {
-        startLoop()
-      }
+      if (document.hidden) stopLoop()
     }
 
     window.addEventListener('pointermove', onPointerMove, { passive: true })
     document.addEventListener('mouseleave', onPointerLeave)
     document.addEventListener('visibilitychange', onVisibilityChange)
-
-    startLoop()
 
     return () => {
       stopLoop()
@@ -114,7 +103,6 @@ export default function useParallax(enabled = true) {
       coordsRef,
       subscribe(cb) {
         subscribersRef.current.add(cb)
-        loopControlRef.current.start()
         return () => {
           subscribersRef.current.delete(cb)
           if (subscribersRef.current.size === 0) {

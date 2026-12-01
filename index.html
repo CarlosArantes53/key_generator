@@ -2,11 +2,35 @@
 <html lang="pt-BR" data-theme="ocean">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#eef8fc" />
-    <meta name="description" content="Canivete Suíço do Dev — Gerador de chaves/senhas com análise de entropia, Git Code Compare e Gerador de QR Code Studio" />
     <title>DevSwiss — Canivete Suíço do Dev</title>
+    <meta
+      name="description"
+      content="Canivete Suíço do Dev 100% local — Gerador de senhas criptográficas com análise de entropia, chaves OpenSSH, comparador Git Myers Diff e QR Code Studio vetorial."
+    />
+    <meta name="theme-color" content="#eef8fc" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="canonical" href="https://carlosarantes53.github.io/key_generator/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content="DevSwiss — Canivete Suíço do Dev" />
+    <meta
+      property="og:description"
+      content="Senhas criptográficas com análise de entropia, chaves OpenSSH via Web Crypto API, Git Myers Diff e QR Code Studio vetorial. 100% local no navegador."
+    />
+    <meta property="og:url" content="https://carlosarantes53.github.io/key_generator/" />
+
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="DevSwiss — Canivete Suíço do Dev" />
+    <meta
+      name="twitter:description"
+      content="Senhas criptográficas, chaves OpenSSH, Git Code Compare e QR Code Studio vetorial — 100% local no navegador."
+    />
+
     <script>
       try {
         var t = localStorage.getItem('devswiss-theme');
@@ -17,12 +41,42 @@
         }
       } catch (e) {}
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@700&display=swap"
+      />
+    </noscript>
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "DevSwiss",
+        "alternateName": "Canivete Suíço do Dev",
+        "url": "https://carlosarantes53.github.io/key_generator/",
+        "description": "Suite local de ferramentas para desenvolvedores: gerador de senhas CSPRNG e .ENV, análise de entropia, chaves OpenSSH via Web Crypto API, comparador Git Myers Diff e QR Code Studio vetorial.",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Any",
+        "inLanguage": "pt-BR",
+        "browserRequirements": "Requires JavaScript",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "BRL"
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <p style="font-family:system-ui,sans-serif;padding:2rem;text-align:center;">
+        DevSwiss executa 100% localmente no navegador e requer JavaScript habilitado.
+      </p>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

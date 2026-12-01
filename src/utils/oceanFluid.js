@@ -1,6 +1,6 @@
 /**
- * Interactive Ocean Fluid Simulation (WebGL2 Navier-Stokes stable fluids with Canvas2D fallback).
- * Inspired by SinalizAI's HeroFog solver, tuned for a light-blue & white fluid ocean aesthetic.
+ * Interactive Ocean Fluid Simulation (WebGL2 Navier-Stokes stable fluids).
+ * Hardware-accelerated only; returns null on software renderers so the CSS Ocean Mesh handles rendering.
  */
 
 const VS_QUAD = `#version 300 es
@@ -46,8 +46,7 @@ void main() {
   float R = texture(uVel, vR).y;
   float T = texture(uVel, vT).x;
   float B = texture(uVel, vB).x;
-  float vorticity = 0.5 * (R - L - T + B);
-  fragColor = vec4(vorticity, 0.0, 0.0, 1.0);
+  fragColor = vec4(0.5 * (R - L - T + B), 0.0, 0.0, 1.0);
 }
 `
 
@@ -161,17 +160,10 @@ uniform float uTime;
 uniform float uAspect;
 out vec4 fragColor;
 
-float hash12(vec2 p) {
-  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-  p3 += dot(p3, p3.yzx + 33.33);
-  return fract((p3.x + p3.y) * p3.z);
-}
-
 void main() {
   vec2 uv = vUv;
   float t = uTime;
 
-  // Drifting sky-blue & white ocean mesh gradient
   vec3 baseTop = vec3(0.965, 0.992, 1.0);
   vec3 baseMid = vec3(0.902, 0.968, 0.996);
   vec3 baseBot = vec3(0.804, 0.937, 0.988);
@@ -186,30 +178,17 @@ void main() {
   vec2 d2 = (uv - b2) * vec2(uAspect, 1.0);
   vec2 d3 = (uv - b3) * vec2(uAspect, 1.0);
 
-  float w1 = exp(-dot(d1, d1) * 2.1);
-  float w2 = exp(-dot(d2, d2) * 2.4);
-  float w3 = exp(-dot(d3, d3) * 1.8);
+  col = mix(col, vec3(0.71, 0.91, 0.99), exp(-dot(d1, d1) * 2.1) * 0.55);
+  col = mix(col, vec3(0.78, 0.94, 1.00), exp(-dot(d2, d2) * 2.4) * 0.45);
+  col = mix(col, vec3(1.00, 1.00, 1.00), exp(-dot(d3, d3) * 1.8) * 0.42);
 
-  col = mix(col, vec3(0.71, 0.91, 0.99), w1 * 0.55);
-  col = mix(col, vec3(0.78, 0.94, 1.00), w2 * 0.45);
-  col = mix(col, vec3(1.00, 1.00, 1.00), w3 * 0.42);
-
-  // Fluid dye (cyan, cerulean, crisp white foam)
   vec3 dye = clamp(texture(uDye, uv).rgb, 0.0, 1.3);
   float speed = length(texture(uVel, uv).xy);
   float foam = smoothstep(0.35, 1.05, dot(dye, vec3(0.35, 0.45, 0.25)) + speed * 0.025);
 
-  vec3 waterTint = vec3(0.52, 0.85, 0.98);
-  vec3 deepCyan = vec3(0.14, 0.72, 0.93);
-  col = mix(col, waterTint, clamp(dye.b * 0.48, 0.0, 0.52));
-  col = mix(col, deepCyan, clamp(dye.g * 0.34, 0.0, 0.36));
+  col = mix(col, vec3(0.52, 0.85, 0.98), clamp(dye.b * 0.48, 0.0, 0.52));
+  col = mix(col, vec3(0.14, 0.72, 0.93), clamp(dye.g * 0.34, 0.0, 0.36));
   col = mix(col, vec3(1.0), clamp(foam * 0.58 + dye.r * 0.22, 0.0, 0.65));
-
-  // Subtle caustic shimmer & ultra-fine film grain
-  float caustic = sin(uv.x * 11.0 + t * 0.7 + dye.g * 3.0) * cos(uv.y * 9.0 - t * 0.55 + dye.b * 3.0);
-  col += vec3(0.014, 0.022, 0.028) * caustic;
-  float grain = (hash12(gl_FragCoord.xy + fract(t) * 97.0) - 0.5) * 0.012;
-  col += grain;
 
   fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
@@ -303,12 +282,8 @@ function createDoubleFbo(gl, w, h, internalFormat, format, type, filter) {
     h,
     texelX: 1 / w,
     texelY: 1 / h,
-    get read() {
-      return fbo1
-    },
-    get write() {
-      return fbo2
-    },
+    get read() { return fbo1 },
+    get write() { return fbo2 },
     swap() {
       const tmp = fbo1
       fbo1 = fbo2
@@ -321,127 +296,20 @@ function createDoubleFbo(gl, w, h, internalFormat, format, type, filter) {
   }
 }
 
-function initCanvas2DFallback(canvas) {
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return () => {}
-
-  const prefersReduced =
-    window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false
-
-  let disposed = false
-  let rafId = null
-  let width = window.innerWidth
-  let height = window.innerHeight
-  let dpr = Math.min(window.devicePixelRatio || 1, 1.5)
-  const ripples = []
-  let lastPointer = null
-
-  const resize = () => {
-    width = window.innerWidth || 1
-    height = window.innerHeight || 1
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5)
-    canvas.width = Math.floor(width * dpr)
-    canvas.height = Math.floor(height * dpr)
-    canvas.style.width = `${width}px`
-    canvas.style.height = `${height}px`
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-  }
-
-  const drawFrame = (now) => {
-    if (disposed) return
-    const t = prefersReduced ? 0 : now * 0.001
-
-    const bg = ctx.createLinearGradient(0, 0, width * 0.3, height)
-    bg.addColorStop(0, '#f7fcff')
-    bg.addColorStop(0.5, '#e7f6fd')
-    bg.addColorStop(1, '#cdeefb')
-    ctx.fillStyle = bg
-    ctx.fillRect(0, 0, width, height)
-
-    const blobs = [
-      { x: 0.8 + Math.sin(t * 0.35) * 0.06, y: 0.2 + Math.cos(t * 0.28) * 0.05, r: 0.45, color: 'rgba(125, 211, 252, 0.45)' },
-      { x: 0.16 + Math.cos(t * 0.27) * 0.06, y: 0.8 + Math.sin(t * 0.32) * 0.05, r: 0.42, color: 'rgba(56, 189, 248, 0.28)' },
-      { x: 0.5 + Math.sin(t * 0.21) * 0.07, y: 0.48 + Math.cos(t * 0.24) * 0.06, r: 0.38, color: 'rgba(255, 255, 255, 0.72)' },
-    ]
-
-    const minDim = Math.max(width, height)
-    for (const b of blobs) {
-      const cx = width * b.x
-      const cy = height * b.y
-      const rad = minDim * b.r
-      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad)
-      g.addColorStop(0, b.color)
-      g.addColorStop(1, 'rgba(255, 255, 255, 0)')
-      ctx.fillStyle = g
-      ctx.beginPath()
-      ctx.arc(cx, cy, rad, 0, Math.PI * 2)
-      ctx.fill()
-    }
-
-    for (let i = ripples.length - 1; i >= 0; i--) {
-      const rp = ripples[i]
-      rp.life += 0.018
-      if (rp.life >= 1) {
-        ripples.splice(i, 1)
-        continue
-      }
-      const r = 18 + rp.life * 165
-      const alpha = (1 - rp.life) * 0.28
-      const g = ctx.createRadialGradient(rp.x, rp.y, r * 0.2, rp.x, rp.y, r)
-      g.addColorStop(0, 'rgba(255, 255, 255, 0)')
-      g.addColorStop(0.65, `rgba(14, 165, 233, ${alpha.toFixed(3)})`)
-      g.addColorStop(0.85, `rgba(255, 255, 255, ${(alpha * 1.1).toFixed(3)})`)
-      g.addColorStop(1, 'rgba(255, 255, 255, 0)')
-      ctx.fillStyle = g
-      ctx.beginPath()
-      ctx.arc(rp.x, rp.y, r, 0, Math.PI * 2)
-      ctx.fill()
-    }
-
-    if (!prefersReduced && !document.hidden) {
-      rafId = requestAnimationFrame(drawFrame)
-    } else {
-      rafId = null
-    }
-  }
-
-  const onPointerMove = (e) => {
-    if (prefersReduced) return
-    if (lastPointer) {
-      const dist = Math.hypot(e.clientX - lastPointer.x, e.clientY - lastPointer.y)
-      if (dist < 18) return
-    }
-    lastPointer = { x: e.clientX, y: e.clientY }
-    if (ripples.length > 26) ripples.shift()
-    ripples.push({ x: e.clientX, y: e.clientY, life: 0 })
-  }
-
-  const onVisibilityChange = () => {
-    if (document.hidden && rafId !== null) {
-      cancelAnimationFrame(rafId)
-      rafId = null
-    } else if (!document.hidden && !prefersReduced && rafId === null) {
-      rafId = requestAnimationFrame(drawFrame)
-    }
-  }
-
-  resize()
-  window.addEventListener('resize', resize)
-  window.addEventListener('pointermove', onPointerMove, { passive: true })
-  document.addEventListener('visibilitychange', onVisibilityChange)
-  rafId = requestAnimationFrame(drawFrame)
-
-  return () => {
-    disposed = true
-    if (rafId !== null) cancelAnimationFrame(rafId)
-    window.removeEventListener('resize', resize)
-    window.removeEventListener('pointermove', onPointerMove)
-    document.removeEventListener('visibilitychange', onVisibilityChange)
+function isSoftwareRenderer(gl) {
+  try {
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info')
+    const renderer = dbg
+      ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)
+      : gl.getParameter(gl.RENDERER)
+    return /swiftshader|llvmpipe|software|mesa offscreen|basic render/i.test(String(renderer || ''))
+  } catch {
+    return false
   }
 }
 
 export function initOceanFluid(canvas) {
-  if (!canvas) return () => {}
+  if (!canvas) return null
 
   const gl = canvas.getContext('webgl2', {
     alpha: false,
@@ -449,19 +317,18 @@ export function initOceanFluid(canvas) {
     depth: false,
     stencil: false,
     preserveDrawingBuffer: false,
+    powerPreference: 'low-power',
   })
 
-  if (!gl) {
-    return initCanvas2DFallback(canvas)
-  }
+  if (!gl || isSoftwareRenderer(gl)) return null
 
   const extFloat = gl.getExtension('EXT_color_buffer_float')
   const extHalf = gl.getExtension('EXT_color_buffer_half_float')
-  const linExt = gl.getExtension('OES_texture_float_linear') || gl.getExtension('OES_texture_half_float_linear')
+  const linExt =
+    gl.getExtension('OES_texture_float_linear') ||
+    gl.getExtension('OES_texture_half_float_linear')
 
-  if (!extFloat && !extHalf) {
-    return initCanvas2DFallback(canvas)
-  }
+  if (!extFloat && !extHalf) return null
 
   const texType = extHalf ? gl.HALF_FLOAT : gl.FLOAT
   const rgbaInternal = extHalf ? gl.RGBA16F : gl.RGBA32F
@@ -482,7 +349,8 @@ export function initOceanFluid(canvas) {
   }
 
   if (Object.values(programs).some((p) => !p)) {
-    return initCanvas2DFallback(canvas)
+    Object.values(programs).forEach((p) => { if (p) gl.deleteProgram(p.prog) })
+    return null
   }
 
   const quadVao = gl.createVertexArray()
@@ -506,10 +374,10 @@ export function initOceanFluid(canvas) {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
   }
 
-  const simW = 128
-  const simH = 128
-  const dyeW = 512
-  const dyeH = 512
+  const simW = 96
+  const simH = 96
+  const dyeW = 256
+  const dyeH = 256
 
   const velocity = createDoubleFbo(gl, simW, simH, rgInternal, gl.RG, texType, linearFilter)
   const dye = createDoubleFbo(gl, dyeW, dyeH, rgbaInternal, gl.RGBA, texType, linearFilter)
@@ -523,24 +391,20 @@ export function initOceanFluid(canvas) {
     pressure?.destroy()
     divergence?.destroy()
     curl?.destroy()
+    Object.values(programs).forEach((p) => { if (p) gl.deleteProgram(p.prog) })
     gl.deleteVertexArray(quadVao)
     gl.deleteBuffer(quadBuf)
-    return initCanvas2DFallback(canvas)
+    return null
   }
-
-  const prefersReduced =
-    window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false
 
   let width = window.innerWidth || 1
   let height = window.innerHeight || 1
-  let dpr = Math.min(window.devicePixelRatio || 1, width < 768 ? 1.25 : 1.75)
 
   const resize = () => {
     width = window.innerWidth || 1
     height = window.innerHeight || 1
-    dpr = Math.min(window.devicePixelRatio || 1, width < 768 ? 1.25 : 1.75)
-    canvas.width = Math.max(1, Math.floor(width * dpr))
-    canvas.height = Math.max(1, Math.floor(height * dpr))
+    canvas.width = Math.max(1, Math.floor(width))
+    canvas.height = Math.max(1, Math.floor(height))
     canvas.style.width = `${width}px`
     canvas.style.height = `${height}px`
   }
@@ -569,13 +433,33 @@ export function initOceanFluid(canvas) {
 
   const splatQueue = []
   let prevPointer = null
+  let disposed = false
+  let paused = false
+  let rafId = null
+  let lastTime = performance.now()
+  let lastInteractionAt = performance.now()
+
+  const startLoop = () => {
+    if (disposed || paused || document.hidden || rafId !== null) return
+    lastTime = performance.now()
+    rafId = requestAnimationFrame(renderFrame)
+  }
+
+  const stopLoop = () => {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId)
+      rafId = null
+    }
+  }
 
   const onPointerMove = (e) => {
-    if (prefersReduced) return
+    if (disposed || paused) return
+    lastInteractionAt = performance.now()
     const nx = e.clientX / Math.max(1, width)
     const ny = 1 - e.clientY / Math.max(1, height)
     if (!prevPointer) {
       prevPointer = { x: nx, y: ny }
+      startLoop()
       return
     }
     const dx = nx - prevPointer.x
@@ -594,64 +478,42 @@ export function initOceanFluid(canvas) {
       0.72 + 0.20 * speedNorm,
     ]
     splatQueue.push({ x: nx, y: ny, vx, vy, color, radius: 0.0024 })
-    if (splatQueue.length > 12) splatQueue.shift()
+    if (splatQueue.length > 10) splatQueue.shift()
+    startLoop()
   }
 
   const onPointerLeave = () => {
     prevPointer = null
   }
 
-  let disposed = false
-  let rafId = null
-  let lastTime = performance.now()
-  let ambientAcc = 0
-
-  const stepSimulation = (dt, t) => {
-    if (!prefersReduced) {
-      ambientAcc += dt
-      if (ambientAcc > 0.14) {
-        ambientAcc = 0
-        const ax1 = 0.24 + 0.18 * Math.sin(t * 0.38)
-        const ay1 = 0.72 + 0.14 * Math.cos(t * 0.31)
-        applySplat(ax1, ay1, Math.cos(t * 0.6) * 2.2, Math.sin(t * 0.5) * 1.8, [0.16, 0.34, 0.52], 0.0055)
-
-        const ax2 = 0.76 + 0.16 * Math.cos(t * 0.33)
-        const ay2 = 0.28 + 0.15 * Math.sin(t * 0.29)
-        applySplat(ax2, ay2, -Math.sin(t * 0.55) * 2.2, Math.cos(t * 0.45) * 1.8, [0.22, 0.38, 0.48], 0.0055)
-      }
-
-      while (splatQueue.length > 0) {
-        const s = splatQueue.shift()
-        applySplat(s.x, s.y, s.vx, s.vy, s.color, s.radius)
-      }
+  const stepSimulation = (dt) => {
+    while (splatQueue.length > 0) {
+      const s = splatQueue.shift()
+      applySplat(s.x, s.y, s.vx, s.vy, s.color, s.radius)
     }
 
-    // 1. Curl
     const curlProg = programs.curl
     gl.useProgram(curlProg.prog)
     gl.uniform2f(curlProg.uniforms.uTexel, velocity.texelX, velocity.texelY)
     gl.uniform1i(curlProg.uniforms.uVel, velocity.read.attach(0))
     blit(curl)
 
-    // 2. Vorticity confinement
     const vortProg = programs.vorticity
     gl.useProgram(vortProg.prog)
     gl.uniform2f(vortProg.uniforms.uTexel, velocity.texelX, velocity.texelY)
     gl.uniform1i(vortProg.uniforms.uVel, velocity.read.attach(0))
     gl.uniform1i(vortProg.uniforms.uCurl, curl.attach(1))
-    gl.uniform1f(vortProg.uniforms.uCurlStrength, 8.0)
+    gl.uniform1f(vortProg.uniforms.uCurlStrength, 7.5)
     gl.uniform1f(vortProg.uniforms.uDt, dt)
     blit(velocity.write)
     velocity.swap()
 
-    // 3. Divergence
     const divProg = programs.divergence
     gl.useProgram(divProg.prog)
     gl.uniform2f(divProg.uniforms.uTexel, velocity.texelX, velocity.texelY)
     gl.uniform1i(divProg.uniforms.uVel, velocity.read.attach(0))
     blit(divergence)
 
-    // 4. Pressure warm-start clear + Jacobi iterations
     const clrProg = programs.clear
     gl.useProgram(clrProg.prog)
     gl.uniform2f(clrProg.uniforms.uTexel, pressure.texelX, pressure.texelY)
@@ -664,13 +526,12 @@ export function initOceanFluid(canvas) {
     gl.useProgram(presProg.prog)
     gl.uniform2f(presProg.uniforms.uTexel, velocity.texelX, velocity.texelY)
     gl.uniform1i(presProg.uniforms.uDivergence, divergence.attach(1))
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 8; i++) {
       gl.uniform1i(presProg.uniforms.uPressure, pressure.read.attach(0))
       blit(pressure.write)
       pressure.swap()
     }
 
-    // 5. Gradient subtract
     const gradProg = programs.gradSub
     gl.useProgram(gradProg.prog)
     gl.uniform2f(gradProg.uniforms.uTexel, velocity.texelX, velocity.texelY)
@@ -679,7 +540,6 @@ export function initOceanFluid(canvas) {
     blit(velocity.write)
     velocity.swap()
 
-    // 6. Advect velocity
     const advProg = programs.advect
     gl.useProgram(advProg.prog)
     gl.uniform2f(advProg.uniforms.uTexel, velocity.texelX, velocity.texelY)
@@ -690,27 +550,24 @@ export function initOceanFluid(canvas) {
     blit(velocity.write)
     velocity.swap()
 
-    // 7. Advect dye
     gl.uniform2f(advProg.uniforms.uTexel, dye.texelX, dye.texelY)
     gl.uniform1i(advProg.uniforms.uVel, velocity.read.attach(0))
     gl.uniform1i(advProg.uniforms.uSource, dye.read.attach(1))
-    gl.uniform1f(advProg.uniforms.uDissipation, 0.92)
+    gl.uniform1f(advProg.uniforms.uDissipation, 0.95)
     blit(dye.write)
     dye.swap()
   }
 
-  const renderFrame = (now) => {
-    if (disposed || document.hidden) {
+  function renderFrame(now) {
+    if (disposed || paused || document.hidden) {
       rafId = null
       return
     }
     const dt = Math.min(0.033, Math.max(0.004, (now - lastTime) * 0.001))
     lastTime = now
-    const t = prefersReduced ? 0 : now * 0.001
+    const t = now * 0.001
 
-    if (!prefersReduced) {
-      stepSimulation(dt, t)
-    }
+    stepSimulation(dt)
 
     const comp = programs.composite
     gl.useProgram(comp.prog)
@@ -721,7 +578,7 @@ export function initOceanFluid(canvas) {
     gl.uniform1f(comp.uniforms.uAspect, width / Math.max(1, height))
     blit(null)
 
-    if (prefersReduced) {
+    if (now - lastInteractionAt > 4500 && splatQueue.length === 0) {
       rafId = null
       return
     }
@@ -729,45 +586,47 @@ export function initOceanFluid(canvas) {
   }
 
   const onVisibilityChange = () => {
-    if (document.hidden) {
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId)
-        rafId = null
-      }
-    } else if (!prefersReduced && rafId === null) {
-      lastTime = performance.now()
-      rafId = requestAnimationFrame(renderFrame)
-    }
+    if (document.hidden) stopLoop()
   }
 
   resize()
-  // Seed initial subtle ocean currents so the first frame already feels alive
-  applySplat(0.28, 0.72, 2.4, -1.6, [0.22, 0.45, 0.65], 0.008)
-  applySplat(0.75, 0.30, -2.1, 1.5, [0.20, 0.48, 0.68], 0.008)
+  applySplat(0.28, 0.72, 2.2, -1.5, [0.22, 0.45, 0.65], 0.008)
+  applySplat(0.75, 0.30, -2.0, 1.4, [0.20, 0.48, 0.68], 0.008)
 
   window.addEventListener('resize', resize)
   window.addEventListener('pointermove', onPointerMove, { passive: true })
   document.addEventListener('mouseleave', onPointerLeave)
   document.addEventListener('visibilitychange', onVisibilityChange)
 
-  rafId = requestAnimationFrame(renderFrame)
+  startLoop()
 
-  return () => {
-    disposed = true
-    if (rafId !== null) cancelAnimationFrame(rafId)
-    window.removeEventListener('resize', resize)
-    window.removeEventListener('pointermove', onPointerMove)
-    document.removeEventListener('mouseleave', onPointerLeave)
-    document.removeEventListener('visibilitychange', onVisibilityChange)
-    velocity.destroy()
-    dye.destroy()
-    pressure.destroy()
-    divergence.destroy()
-    curl.destroy()
-    Object.values(programs).forEach((p) => {
-      if (p) gl.deleteProgram(p.prog)
-    })
-    gl.deleteVertexArray(quadVao)
-    gl.deleteBuffer(quadBuf)
+  return {
+    setPaused(nextPaused) {
+      paused = Boolean(nextPaused)
+      if (paused) {
+        stopLoop()
+      } else {
+        lastInteractionAt = performance.now()
+        startLoop()
+      }
+    },
+    destroy() {
+      disposed = true
+      stopLoop()
+      window.removeEventListener('resize', resize)
+      window.removeEventListener('pointermove', onPointerMove)
+      document.removeEventListener('mouseleave', onPointerLeave)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      velocity.destroy()
+      dye.destroy()
+      pressure.destroy()
+      divergence.destroy()
+      curl.destroy()
+      Object.values(programs).forEach((p) => {
+        if (p) gl.deleteProgram(p.prog)
+      })
+      gl.deleteVertexArray(quadVao)
+      gl.deleteBuffer(quadBuf)
+    },
   }
 }

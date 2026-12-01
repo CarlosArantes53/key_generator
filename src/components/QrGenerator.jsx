@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useCallback } from 'react'
+import '../styles/qrcode.css'
 import { encodeQrCode, QR_ECL_OPTIONS } from '../utils/qrcode'
 import {
   QR_CONTENT_FORMATS,

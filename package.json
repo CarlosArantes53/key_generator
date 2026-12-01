@@ -12,11 +12,9 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "@vitejs/plugin-react": "^6.0.1",
     "vite": "^8.0.9"
   },
   "dependencies": {
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "preact": "^11.2.0"
   }
 }
