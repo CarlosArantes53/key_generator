@@ -57,13 +57,14 @@ body::after {
 
 .wrap { width: 100%; max-width: 680px; position: relative; z-index: 1; transition: max-width .25s ease; }
 .wrap.wrap-wide { max-width: 1560px; }
+.wrap.wrap-qr { max-width: 1220px; }
 
 /* ── header & swiss army knife menu ── */
 header.swiss-header {
   text-align: center;
   margin-bottom: 2rem;
   width: 100%;
-  max-width: 760px;
+  max-width: 1080px;
 }
 
 .swiss-badge {
@@ -98,7 +99,7 @@ header.swiss-header {
 
 .swiss-menu {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: .85rem;
   margin-top: 1.5rem;
   text-align: left;
@@ -186,7 +187,7 @@ header.swiss-header {
   line-height: 1.4;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 900px) {
   .swiss-menu {
     grid-template-columns: 1fr;
   }

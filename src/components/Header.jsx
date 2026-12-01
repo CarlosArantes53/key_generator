@@ -13,6 +13,13 @@ const TOOLS = [
     badge: 'MYERS DIFF',
     desc: 'Comparador de código estilo GitHub (Lado a Lado / Unificado / .patch)',
   },
+  {
+    id: 'qrcode',
+    icon: '🔳',
+    name: 'Gerador de QR Code',
+    badge: 'SVG · PNG · HTML',
+    desc: 'Geometria customizável, cores por camada, fundo gradiente, logo central e exportação HD',
+  },
 ]
 
 export default function Header({ activeTool, onSelectTool }) {
@@ -23,7 +30,7 @@ export default function Header({ activeTool, onSelectTool }) {
         Dev<span>Swiss</span>
       </div>
       <p className="tagline">
-        Kit de Ferramentas para Desenvolvedores · Gerador de Chaves &amp; Git Compare
+        Kit de Ferramentas para Desenvolvedores · Chaves, Git Compare &amp; QR Code Studio
       </p>
 
       <nav className="swiss-menu" aria-label="Menu de ferramentas">

@@ -6,6 +6,7 @@ import SshOutputCard from './components/SshOutputCard'
 import EntropyMeter from './components/EntropyMeter'
 import EntropyTable from './components/EntropyTable'
 import GitCompare from './components/GitCompare'
+import QrGenerator from './components/QrGenerator'
 import Footer from './components/Footer'
 
 export default function App() {
@@ -18,7 +19,7 @@ export default function App() {
     <div className={`app-shell ${activeTool === 'gitcompare' ? 'is-wide' : ''}`}>
       <Header activeTool={activeTool} onSelectTool={setActiveTool} />
 
-      {activeTool === 'keygen' ? (
+      {activeTool === 'keygen' && (
         <main className="wrap">
           <GeneratorCard
             onResults={setResults}
@@ -34,9 +35,17 @@ export default function App() {
             </>
           )}
         </main>
-      ) : (
+      )}
+
+      {activeTool === 'gitcompare' && (
         <main className="wrap wrap-wide">
           <GitCompare />
+        </main>
+      )}
+
+      {activeTool === 'qrcode' && (
+        <main className="wrap wrap-qr">
+          <QrGenerator />
         </main>
       )}
 
