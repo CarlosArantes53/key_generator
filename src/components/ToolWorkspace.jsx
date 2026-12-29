@@ -7,12 +7,14 @@ const WORKSPACE_TABS = [
   { id: 'keygen-ssh', tool: 'keygen', keygenTab: 'openssh', label: '🛡️ OpenSSH' },
   { id: 'gitcompare', tool: 'gitcompare', keygenTab: null, label: '🔀 Git Compare' },
   { id: 'qrcode', tool: 'qrcode', keygenTab: null, label: '🔳 QR Studio' },
+  { id: 'converter', tool: 'converter', keygenTab: null, label: '🔄 Conversão de arquivo' },
 ]
 
 const TOOL_TITLES = {
   keygen: 'Gerador de Senhas, .ENV e Chaves OpenSSH',
   gitcompare: 'Git Code Compare — Myers Diff',
   qrcode: 'QR Code Studio Vetorial',
+  converter: 'Conversão de arquivo',
 }
 
 const FOCUSABLE_SELECTOR =
@@ -78,7 +80,9 @@ export default function ToolWorkspace({
       ? 'ws-gitcompare'
       : activeTool === 'qrcode'
         ? 'ws-qrcode'
-        : 'ws-keygen'
+        : activeTool === 'converter'
+          ? 'ws-converter'
+          : 'ws-keygen'
 
   const isTabActive = (tab) => {
     if (tab.tool === 'keygen') {

@@ -15,6 +15,9 @@
     "vite": "^8.0.9"
   },
   "dependencies": {
-    "preact": "^11.2.0"
+    "fflate": "^0.8.4",
+    "occt-import-js": "^0.0.23",
+    "preact": "^11.2.0",
+    "three": "^0.188.0"
   }
 }

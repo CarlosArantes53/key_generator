@@ -9,12 +9,14 @@ const loadToolWorkspace = () => import('./components/ToolWorkspace')
 const loadKeygenWorkspace = () => import('./components/KeygenWorkspace')
 const loadGitCompare = () => import('./components/GitCompare')
 const loadQrGenerator = () => import('./components/QrGenerator')
+const loadFileConverter = () => import('./components/FileConverter')
 const loadCursorBadge = () => import('./components/OceanCursorBadge')
 
 const ToolWorkspace = lazy(loadToolWorkspace)
 const KeygenWorkspace = lazy(loadKeygenWorkspace)
 const GitCompare = lazy(loadGitCompare)
 const QrGenerator = lazy(loadQrGenerator)
+const FileConverter = lazy(loadFileConverter)
 const OceanCursorBadge = lazy(loadCursorBadge)
 
 const THEME_STORAGE_KEY = 'devswiss-theme'
@@ -37,6 +39,7 @@ function parseHashRoute(hash) {
   if (clean === 'openssh') return { tool: 'keygen', keygenTab: 'openssh' }
   if (clean === 'gitcompare') return { tool: 'gitcompare', keygenTab: null }
   if (clean === 'qrcode') return { tool: 'qrcode', keygenTab: null }
+  if (clean === 'converter') return { tool: 'converter', keygenTab: null }
   return { tool: null, keygenTab: null }
 }
 
@@ -146,6 +149,7 @@ export default function App() {
     if (tool === 'keygen') loadKeygenWorkspace()
     else if (tool === 'gitcompare') loadGitCompare()
     else if (tool === 'qrcode') loadQrGenerator()
+    else if (tool === 'converter') loadFileConverter()
   }, [])
 
   const handleNavigate = useCallback((tool, subTab = null) => {
@@ -210,6 +214,9 @@ export default function App() {
         } else if (e.key === '4') {
           e.preventDefault()
           handleNavigate('qrcode')
+        } else if (e.key === '5') {
+          e.preventDefault()
+          handleNavigate('converter')
         }
       }
     }
@@ -250,7 +257,7 @@ export default function App() {
           </h1>
 
           <p className="hub-tagline">
-            Senhas criptográficas com análise de entropia, chaves OpenSSH, comparador Git Myers Diff e QR Code Studio vetorial.
+            Senhas criptográficas com análise de entropia, chaves OpenSSH, comparador Git Myers Diff, QR Code Studio vetorial e conversão de arquivos.
           </p>
 
           <div className="hub-ctas">
@@ -284,7 +291,7 @@ export default function App() {
           </div>
 
           <p className="hub-hint">
-            Clique em um módulo, use a barra lateral ou teclas 1–4 · T alterna tema
+            Clique em um módulo, use a barra lateral ou teclas 1–5 · T alterna tema
           </p>
         </div>
 
@@ -331,6 +338,7 @@ export default function App() {
               )}
               {activeTool === 'gitcompare' && <GitCompare appTheme={theme} />}
               {activeTool === 'qrcode' && <QrGenerator />}
+              {activeTool === 'converter' && <FileConverter />}
             </Suspense>
           </ToolWorkspace>
         </Suspense>

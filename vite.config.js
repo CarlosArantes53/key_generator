@@ -56,4 +56,11 @@ export default defineConfig({
   build: {
     target: 'es2022',
   },
+  // O worker de conversão carrega o OpenCascade sob demanda, o que exige módulos ES
+  worker: {
+    format: 'es',
+  },
+  optimizeDeps: {
+    include: ['occt-import-js'],
+  },
 })

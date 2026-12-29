@@ -1,9 +1,10 @@
 const NAV_ITEMS = [
   { id: 'hub', tool: null, keygenTab: null, label: 'Início', icon: HubIcon },
-  { id: 'keygen-pw', tool: 'keygen', keygenTab: 'password', label: 'Chaves & .ENV', icon: KeyIcon },
+  { id: 'keygen-pw', tool: 'keygen', keygenTab: 'password', label: 'Chaves & .ENV', dockLabel: 'Chaves', icon: KeyIcon },
   { id: 'keygen-ssh', tool: 'keygen', keygenTab: 'openssh', label: 'OpenSSH', icon: ShieldIcon },
-  { id: 'gitcompare', tool: 'gitcompare', keygenTab: null, label: 'Git Compare', icon: DiffIcon },
+  { id: 'gitcompare', tool: 'gitcompare', keygenTab: null, label: 'Git Compare', dockLabel: 'Compare', icon: DiffIcon },
   { id: 'qrcode', tool: 'qrcode', keygenTab: null, label: 'QR Studio', icon: QrIcon },
+  { id: 'converter', tool: 'converter', keygenTab: null, label: 'Conversão de arquivo', dockLabel: 'Converter', icon: ConvertIcon },
 ]
 
 export default function SideRail({ activeTool, keygenTab, onNavigate, onPrefetch, theme, onToggleTheme }) {
@@ -87,7 +88,7 @@ export default function SideRail({ activeTool, keygenTab, onNavigate, onPrefetch
               className={`dock-btn ${active ? 'is-active' : ''}`}
             >
               <Icon size={16} />
-              <span>{item.label}</span>
+              <span>{item.dockLabel || item.label}</span>
             </button>
           )
         })}
@@ -145,6 +146,17 @@ function QrIcon({ size = 18 }) {
       <rect x="14" y="3" width="7" height="7" rx="1" />
       <rect x="3" y="14" width="7" height="7" rx="1" />
       <path d="M14 14h3v3h-3zM19 14h2M14 19h2M19 19h2v2h-2z" />
+    </svg>
+  )
+}
+
+function ConvertIcon({ size = 18 }) {
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 9h14" />
+      <path d="M14.5 5.5L18 9l-3.5 3.5" />
+      <path d="M20 16H6" />
+      <path d="M9.5 12.5L6 16l3.5 3.5" />
     </svg>
   )
 }

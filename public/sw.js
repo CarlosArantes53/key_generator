@@ -48,7 +48,8 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.ok) {
+          // Só a página do app: outros documentos do site não podem tomar o lugar dela
+          if (response.ok && url.pathname === BASE_PATH) {
             const copy = response.clone()
             caches.open(CACHE_NAME).then((cache) => cache.put(BASE_PATH, copy))
           }

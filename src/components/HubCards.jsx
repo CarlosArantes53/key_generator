@@ -204,6 +204,27 @@ function QrArtifactCard({ theme }) {
   )
 }
 
+function ConverterArtifactCard({ theme }) {
+  const isOcean = theme === 'ocean'
+  return (
+    <div className="artifact-card artifact-converter">
+      <div className="artifact-top">
+        <span className="artifact-file">peca.step</span>
+        <span className="artifact-converter-arrow" aria-hidden="true">→</span>
+        <span className="artifact-file">peca.3mf</span>
+      </div>
+      <h2 className="artifact-title">Conversão de arquivo</h2>
+      <div className="artifact-chips">
+        <span>STL</span>
+        <span>STEP</span>
+        <span>GLB</span>
+        <span>3MF</span>
+      </div>
+      {isOcean && <CursorPill label="em lote" color="#0369a1" className="patrol-1" />}
+    </div>
+  )
+}
+
 const HUB_SLOTS = [
   {
     id: 'keygen-pw',
@@ -248,6 +269,17 @@ const HUB_SLOTS = [
     depth: 1.15,
     floatClass: 'ocean-float-slow',
     Card: QrArtifactCard,
+  },
+  {
+    id: 'converter',
+    tool: 'converter',
+    keygenTab: null,
+    ariaLabel: 'Abrir Conversão de arquivo',
+    slotClass: 'slot-bc',
+    tilt: -1.5,
+    depth: 1.1,
+    floatClass: 'ocean-float-alt',
+    Card: ConverterArtifactCard,
   },
 ]
 

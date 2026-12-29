@@ -495,7 +495,7 @@ body {
 
 @media (min-width: 1024px) {
   .hub-stage {
-    padding: 2rem 2rem 2rem calc(58px + 2rem);
+    padding: 2rem 2rem 9rem calc(58px + 2rem);
   }
 }
 
@@ -690,6 +690,7 @@ body {
   .hub-slot.slot-tr { top: 5.25rem; right: 2.4vw; }
   .hub-slot.slot-bl { bottom: 6%; left: calc(58px + 2.8vw); }
   .hub-slot.slot-br { bottom: 6%; right: 2.8vw; }
+  .hub-slot.slot-bc { bottom: 1.75rem; left: calc(50% + 29px - 107px); }
 }
 
 @media (min-width: 1280px) {
@@ -698,10 +699,12 @@ body {
   .hub-slot.slot-tr { top: 5.5rem; right: 3.4vw; }
   .hub-slot.slot-bl { left: calc(58px + 3.8vw); }
   .hub-slot.slot-br { right: 3.8vw; }
+  .hub-slot.slot-bc { left: calc(50% + 29px - 122px); }
 }
 
 @media (min-width: 1500px) {
   .hub-slot { width: 266px; }
+  .hub-slot.slot-bc { left: calc(50% + 29px - 133px); }
 }
 
 .hub-slot.is-dimmed {
@@ -1065,6 +1068,16 @@ body {
   font-size: 0.72rem;
   line-height: 1.35;
   color: var(--muted);
+}
+
+/* Converter Card */
+.artifact-converter .artifact-top {
+  justify-content: flex-start;
+}
+
+.artifact-converter-arrow {
+  color: var(--accent-deep, var(--accent));
+  font-weight: 700;
 }
 
 /* Patrol Cursor Pills (Desktop Ocean only, hidden on mobile to keep cards clean) */
