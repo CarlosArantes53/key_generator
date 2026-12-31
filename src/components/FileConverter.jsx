@@ -1,12 +1,13 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import '../styles/converter.css'
 import {
-  ACCEPTED_EXTENSIONS,
   CONVERTERS,
+  acceptedExtensions,
   findConverter,
   getExtension,
   getUnsupportedHint,
 } from '../converters'
+import { formatCount } from '../converters/format'
 import { downloadBlob, zipFiles } from '../utils/download'
 
 function PreviewUnavailable() {
@@ -30,6 +31,7 @@ let nextItemId = 1
 
 // Guarda a lista enquanto a página está aberta, para trocar de ferramenta sem perder os arquivos
 const session = {
+  kind: CONVERTERS[0].id,
   items: [],
   targets: Object.fromEntries(CONVERTERS.map((converter) => [converter.id, converter.outputs[0].id])),
 }
@@ -45,25 +47,79 @@ function formatBytes(bytes) {
   return `${value.toLocaleString('pt-BR', { maximumFractionDigits: unit ? 1 : 0 })} ${units[unit]}`
 }
 
+const uniqueLabels = (formats) => [...new Set(formats.map(({ label }) => label))]
+
 function FormatTags({ title, formats }) {
-  const labels = [...new Set(formats.map((format) => format.label))]
   return (
-    <dd>
-      <span className="fc-formats-title">{title}</span>
-      <ul className="fc-tags">
-        {labels.map((label) => (
-          <li key={label} className="fc-tag">{label}</li>
-        ))}
-      </ul>
-    </dd>
+    <div>
+      <dt>{title}</dt>
+      <dd>
+        <ul className="fc-tags">
+          {uniqueLabels(formats).map((label) => (
+            <li key={label} className="fc-tag">{label}</li>
+          ))}
+        </ul>
+      </dd>
+    </div>
   )
+}
+
+/** Escolhe o que converter. Cada tipo guarda a própria lista de arquivos. */
+function KindSwitch({ active, items, disabled, onChange }) {
+  return (
+    <div className="fc-kinds" role="group" aria-label="O que você quer converter">
+      {CONVERTERS.map((converter) => {
+        const count = items.filter((item) => item.converter === converter).length
+        return (
+          <button
+            key={converter.id}
+            type="button"
+            className={`fc-kind ${converter === active ? 'active' : ''}`}
+            aria-pressed={converter === active}
+            onClick={() => onChange(converter.id)}
+            disabled={disabled}
+          >
+            <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <path d={converter.icon} />
+            </svg>
+            <span className="fc-kind-text">
+              <strong>{converter.label}</strong>
+              <span>{uniqueLabels(Object.values(converter.inputs)).slice(0, 4).join(', ')}…</span>
+            </span>
+            {count > 0 && (
+              <span className="fc-kind-count" aria-label={formatCount(count, 'arquivo', 'arquivos')}>{count}</span>
+            )}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Uma pasta solta na página chega junto com os arquivos, mas não pode ser lida como um deles. */
+function splitDrop(dataTransfer) {
+  const files = []
+  const folders = []
+  for (const item of dataTransfer.items) {
+    if (item.kind !== 'file') continue
+    const list = item.webkitGetAsEntry()?.isDirectory ? folders : files
+    list.push(item.getAsFile())
+  }
+  return { files, folders }
+}
+
+function summarizeRun(done, total) {
+  if (done === total) return `${done === 1 ? 'Arquivo convertido' : `${done} arquivos convertidos`}. O download começou.`
+  if (total === 1) return 'Não foi possível converter o arquivo. Veja o motivo na lista.'
+  return `${done} de ${total} arquivos convertidos. Veja o motivo das falhas na lista.`
 }
 
 const outputName = (filename, ext) => `${filename.slice(0, filename.lastIndexOf('.'))}.${ext}`
 
 export default function FileConverter() {
+  const [kind, setKind] = useState(session.kind)
   const [items, setItems] = useState(session.items)
-  const [selectedId, setSelectedId] = useState(session.items[0]?.id ?? null)
+  const [selection, setSelection] = useState({}) // { [id do conversor]: id do arquivo }
   const [targets, setTargets] = useState(session.targets)
   const [rejected, setRejected] = useState([])
   const [engines, setEngines] = useState({})
@@ -72,6 +128,9 @@ export default function FileConverter() {
   const [notice, setNotice] = useState('')
 
   const running = phase !== 'idle'
+  const converter = CONVERTERS.find(({ id }) => id === kind)
+  const visible = items.filter((item) => item.converter === converter)
+  const selected = visible.find(({ id }) => id === selection[kind]) || visible[0] || null
 
   const itemsRef = useRef(session.items)
   const enginesRef = useRef({})
@@ -79,6 +138,7 @@ export default function FileConverter() {
   const mountedRef = useRef(true)
   const inputRef = useRef(null)
   const dropzoneRef = useRef(null)
+  const convertRef = useRef(null)
   const listRef = useRef(null)
   const removedPositionRef = useRef(null)
 
@@ -154,15 +214,30 @@ export default function FileConverter() {
     }
   }, [getEngine, inspect, updateItems])
 
+  const changeKind = useCallback((id) => {
+    session.kind = id
+    setKind(id)
+    setRejected([])
+    setNotice('')
+  }, [])
+
+  const setTarget = useCallback((converterId, outputId) => {
+    session.targets = { ...session.targets, [converterId]: outputId }
+    setTargets(session.targets)
+  }, [])
+
   const addFiles = useCallback(
-    (fileList) => {
+    (files, folders = []) => {
       const added = []
-      const refused = []
-      for (const file of fileList) {
+      const refused = folders.map(({ name }) => ({
+        name,
+        reason: 'é uma pasta. Abra a pasta e arraste os arquivos dela.',
+      }))
+      for (const file of files) {
         const ext = getExtension(file.name)
         const converter = findConverter(ext)
         if (!converter) {
-          refused.push({ name: file.name, hint: getUnsupportedHint(ext) })
+          refused.push({ name: file.name, reason: `formato não suportado. ${getUnsupportedHint(ext) || ''}` })
           continue
         }
         added.push({
@@ -177,14 +252,32 @@ export default function FileConverter() {
           result: null,
         })
       }
+      const elsewhere = added.filter((item) => item.converter.id !== session.kind)
+      if (elsewhere.length && elsewhere.length === added.length) {
+        // Só arquivos de outro tipo: mostra onde eles entraram
+        changeKind(added[0].converter.id)
+      } else {
+        const labels = [...new Set(elsewhere.map((item) => item.converter.label))].join(' e ')
+        setNotice(
+          labels && `${formatCount(elsewhere.length, 'arquivo foi', 'arquivos foram')} para ${labels}.`
+        )
+      }
       setRejected(refused)
-      setNotice('')
       if (!added.length) return
+      for (const converter of new Set(added.map((item) => item.converter))) {
+        if (itemsRef.current.some((item) => item.converter === converter)) continue
+        // Lista nova: não sugere converter para o formato que o arquivo já tem
+        const { ext } = added.find((item) => item.converter === converter)
+        const { label } = converter.inputs[ext]
+        const isTarget = ({ id }) => id === session.targets[converter.id]
+        if (converter.outputs.find(isTarget).label === label) {
+          setTarget(converter.id, converter.outputs.find((output) => output.label !== label).id)
+        }
+      }
       updateItems((list) => [...list, ...added])
-      setSelectedId((current) => current ?? added[0].id)
       added.forEach(inspect)
     },
-    [inspect, updateItems]
+    [changeKind, inspect, setTarget, updateItems]
   )
 
   // Aceita arquivos soltos em qualquer ponto da ferramenta e impede o navegador de abri-los
@@ -194,7 +287,7 @@ export default function FileConverter() {
       if (!hasFiles(event)) return
       event.preventDefault()
       event.dataTransfer.dropEffect = running ? 'none' : 'copy'
-      setDragging(!running)
+      setDragging(true)
     }
     const onDragLeave = (event) => {
       if (!event.relatedTarget) setDragging(false)
@@ -203,7 +296,9 @@ export default function FileConverter() {
       if (!hasFiles(event)) return
       event.preventDefault()
       setDragging(false)
-      if (!running) addFiles(event.dataTransfer.files)
+      if (running) return
+      const { files, folders } = splitDrop(event.dataTransfer)
+      addFiles(files, folders)
     }
     window.addEventListener('dragover', onDragOver)
     window.addEventListener('dragleave', onDragLeave)
@@ -215,15 +310,14 @@ export default function FileConverter() {
     }
   }, [addFiles, running])
 
+  const select = (id) => setSelection((prev) => ({ ...prev, [kind]: id }))
+
   const removeItem = (id) => {
     const item = itemsRef.current.find((other) => other.id === id)
     engines[item.converter.id]?.abort(id)
-    const position = itemsRef.current.indexOf(item)
+    const position = visible.findIndex((other) => other.id === id)
     updateItems((list) => list.filter((other) => other.id !== id))
-    if (selectedId === id) {
-      const rest = itemsRef.current
-      setSelectedId((rest[position] || rest[position - 1])?.id ?? null)
-    }
+    if (selected.id === id) select((visible[position + 1] || visible[position - 1])?.id)
     removedPositionRef.current = position
   }
 
@@ -238,9 +332,8 @@ export default function FileConverter() {
   }, [items])
 
   const clearAll = () => {
-    for (const item of itemsRef.current) engines[item.converter.id]?.abort(item.id)
-    updateItems(() => [])
-    setSelectedId(null)
+    for (const item of visible) engines[kind]?.abort(item.id)
+    updateItems((list) => list.filter((item) => item.converter !== converter))
     setRejected([])
     setNotice('')
     dropzoneRef.current?.focus()
@@ -261,10 +354,9 @@ export default function FileConverter() {
     changed.forEach(inspect)
   }
 
-  const changeTarget = (converter, outputId) => {
-    if (outputId === targets[converter.id]) return
-    session.targets = { ...targets, [converter.id]: outputId }
-    setTargets(session.targets)
+  const changeTarget = (outputId) => {
+    if (outputId === targets[kind]) return
+    setTarget(kind, outputId)
     setNotice('')
     updateItems((list) =>
       list.map((item) => (item.converter === converter ? { ...item, result: null } : item))
@@ -292,9 +384,11 @@ export default function FileConverter() {
   }
 
   const convertAll = async () => {
+    if (running) return
     const run = ++runRef.current
-    const list = itemsRef.current.filter((item) => item.status === 'ready')
+    const list = visible.filter((item) => item.status === 'ready')
     const ids = new Set(list.map((item) => item.id))
+    const output = converter.outputs.find(({ id }) => id === targets[kind])
     setPhase('converting')
     setNotice('')
     updateItems((all) =>
@@ -302,7 +396,6 @@ export default function FileConverter() {
     )
 
     for (const item of list) {
-      const output = item.converter.outputs.find(({ id }) => id === targets[item.converter.id])
       patchItem(item.id, { result: { status: 'running' } })
       let result
       try {
@@ -316,11 +409,8 @@ export default function FileConverter() {
       patchItem(item.id, { result })
     }
 
-    const done = itemsRef.current.filter((item) => item.result?.status === 'done')
-    const summary =
-      done.length < list.length
-        ? `${done.length} de ${list.length} arquivos convertidos. Veja o motivo das falhas na lista.`
-        : `${done.length === 1 ? 'Arquivo convertido' : `${done.length} arquivos convertidos`}. O download começou.`
+    const done = itemsRef.current.filter((item) => ids.has(item.id) && item.result?.status === 'done')
+    const summary = summarizeRun(done.length, list.length)
     if (done.length) {
       await downloadAll(done, summary)
     } else {
@@ -339,37 +429,40 @@ export default function FileConverter() {
     )
     setPhase('idle')
     setNotice('Conversão cancelada.')
+    convertRef.current.focus() // o botão de cancelar some e levaria o foco junto
   }
 
-  const selected = items.find((item) => item.id === selectedId) || null
-  const readyCount = items.filter((item) => item.status === 'ready').length
-  const loading = items.some((item) => item.status === 'loading')
-  const converted = items.filter((item) => item.result?.status === 'done')
-  const activeConverters = CONVERTERS.filter((converter) =>
-    items.some((item) => item.converter === converter)
-  )
-  const Preview = selected && PREVIEWS[selected.converter.id]
-  const selectedEngine = selected && engines[selected.converter.id]
+  const readyCount = visible.filter((item) => item.status === 'ready').length
+  const loading = visible.some((item) => item.status === 'loading')
+  const converted = visible.filter((item) => item.result?.status === 'done')
+  const finishedCount = visible.filter((item) => /done|error/.test(item.result?.status)).length
+  const { outputs } = converter
+  const target = outputs.find(({ id }) => id === targets[kind])
+  const Preview = selected && PREVIEWS[kind]
+  const engine = engines[kind]
 
   let convertLabel = 'Converter e baixar'
-  if (phase === 'converting') convertLabel = 'Convertendo…'
+  if (phase === 'converting' && readyCount > 1) convertLabel = `Convertendo ${finishedCount + 1} de ${readyCount}…`
+  else if (phase === 'converting') convertLabel = 'Convertendo…'
   else if (phase === 'packing') convertLabel = 'Montando o .zip…'
   else if (loading) convertLabel = 'Lendo arquivos…'
   else if (readyCount > 1) convertLabel = `Converter ${readyCount} arquivos e baixar .zip`
 
   return (
-    <div className={`fc-layout ${items.length ? '' : 'is-empty'}`}>
+    <div className={`fc-layout ${visible.length ? '' : 'is-empty'} ${dragging ? 'is-dragging' : ''}`}>
+      <KindSwitch active={converter} items={items} disabled={running} onChange={changeKind} />
+
       <section className="card fc-files" aria-labelledby="fc-files-title">
         <h3 id="fc-files-title" className="section-title">Arquivos</h3>
 
         <button
           ref={dropzoneRef}
           type="button"
-          className={`fc-dropzone ${dragging ? 'is-dragging' : ''}`}
+          className="fc-dropzone"
           onClick={() => inputRef.current?.click()}
           disabled={running}
         >
-          <strong>{dragging ? 'Solte para adicionar' : 'Arraste arquivos ou clique para escolher'}</strong>
+          <strong>{dragging && !running ? 'Solte para adicionar' : 'Arraste arquivos ou clique para escolher'}</strong>
           <span>Nada é enviado: a conversão acontece no seu navegador.</span>
         </button>
         <input
@@ -377,7 +470,7 @@ export default function FileConverter() {
           type="file"
           multiple
           hidden
-          accept={ACCEPTED_EXTENSIONS}
+          accept={acceptedExtensions(converter)}
           onChange={(event) => {
             addFiles([...event.currentTarget.files])
             event.currentTarget.value = ''
@@ -386,39 +479,34 @@ export default function FileConverter() {
 
         {rejected.length > 0 && (
           <div className="fc-rejected" role="alert">
-            {rejected.map(({ name, hint }, i) => (
+            {rejected.map(({ name, reason }, i) => (
               <p key={i}>
-                <strong>{name}</strong>: formato não suportado. {hint}
+                <strong>{name}</strong>: {reason}
               </p>
             ))}
           </div>
         )}
 
-        {items.length === 0 ? (
+        {visible.length === 0 ? (
           <dl className="fc-formats">
-            {CONVERTERS.map((converter) => (
-              <div key={converter.id}>
-                <dt>{converter.label}</dt>
-                <FormatTags title="Entrada" formats={Object.values(converter.inputs)} />
-                <FormatTags title="Saída" formats={converter.outputs} />
-              </div>
-            ))}
+            <FormatTags title="Entrada" formats={Object.values(converter.inputs)} />
+            <FormatTags title="Saída" formats={converter.outputs} />
           </dl>
         ) : (
           <>
             <ul ref={listRef} className="fc-list">
-              {items.map((item) => (
+              {visible.map((item) => (
                 <FileRow
                   key={item.id}
                   item={item}
-                  selected={item.id === selectedId}
+                  selected={item === selected}
                   disabled={running}
-                  onSelect={() => setSelectedId(item.id)}
+                  onSelect={() => select(item.id)}
                   onRemove={() => removeItem(item.id)}
                 />
               ))}
             </ul>
-            {items.length > 1 && (
+            {visible.length > 1 && (
               <button type="button" className="fc-link-btn" onClick={clearAll} disabled={running}>
                 Remover todos
               </button>
@@ -427,57 +515,51 @@ export default function FileConverter() {
         )}
       </section>
 
-      {items.length > 0 && (
+      {selected && (
         <section className="card fc-output" aria-labelledby="fc-output-title">
           <h3 id="fc-output-title" className="section-title">Conversão</h3>
 
           {Preview && selected.status !== 'error' && (
             <Suspense fallback={<div className="fc-viewer" />}>
-              {selectedEngine ? <Preview engine={selectedEngine} item={selected} /> : <div className="fc-viewer" />}
+              {engine ? <Preview engine={engine} item={selected} /> : <div className="fc-viewer" />}
             </Suspense>
           )}
 
-          {selected && (
-            <SourceOptions
-              item={selected}
-              items={items}
-              disabled={running}
-              onApply={applyOptions}
-            />
-          )}
+          <SourceOptions item={selected} items={visible} disabled={running} onApply={applyOptions} />
 
-          {activeConverters.map((converter) => {
-            const target = converter.outputs.find(({ id }) => id === targets[converter.id])
-            return (
-              <div key={converter.id} className="field">
-                <span className="field-label" id={`fc-target-${converter.id}`}>
-                  {activeConverters.length > 1 ? `Converter ${converter.label} para` : 'Converter para'}
-                </span>
-                <div className="fc-targets" role="group" aria-labelledby={`fc-target-${converter.id}`}>
-                  {converter.outputs.map((output) => (
-                    <button
-                      key={output.id}
-                      type="button"
-                      className={`fc-target ${output === target ? 'active' : ''}`}
-                      aria-pressed={output === target}
-                      onClick={() => changeTarget(converter, output.id)}
-                      disabled={running}
-                    >
-                      {output.label}
-                    </button>
-                  ))}
-                </div>
-                <p className="fc-hint">{target.hint}</p>
-              </div>
-            )
-          })}
+          <div className="field">
+            <span className="field-label" id="fc-target-label">Converter para</span>
+            <div
+              className="fc-targets"
+              role="group"
+              aria-labelledby="fc-target-label"
+              style={{ '--fc-columns': outputs.length > 5 ? Math.ceil(outputs.length / 2) : outputs.length }}
+            >
+              {outputs.map((output) => (
+                <button
+                  key={output.id}
+                  type="button"
+                  className={`fc-target ${output === target ? 'active' : ''}`}
+                  aria-pressed={output === target}
+                  onClick={() => changeTarget(output.id)}
+                  disabled={running}
+                >
+                  {output.label}
+                </button>
+              ))}
+            </div>
+            <p className="fc-hint">{target.hint}</p>
+            {converter.note && <p className="fc-hint">{converter.note}</p>}
+          </div>
 
-          {/* O botão principal fica no lugar durante a conversão: um clique duplo não cancela */}
+          {/* Fica no lugar durante a conversão: um clique duplo não cancela e o foco do teclado não se perde */}
           <button
+            ref={convertRef}
             type="button"
             className="fc-primary"
             onClick={convertAll}
-            disabled={!readyCount || loading || running}
+            disabled={!readyCount || loading}
+            aria-disabled={running}
           >
             {convertLabel}
           </button>
@@ -486,8 +568,13 @@ export default function FileConverter() {
               Cancelar conversão
             </button>
           )}
-          {!running && converted.length > 1 && (
-            <button type="button" className="fc-secondary" onClick={() => downloadAll(converted, 'O download começou.')}>
+          {phase !== 'converting' && converted.length > 1 && (
+            <button
+              type="button"
+              className="fc-secondary"
+              onClick={() => !running && downloadAll(converted, 'O download começou.')}
+              aria-disabled={running}
+            >
               Baixar .zip novamente
             </button>
           )}

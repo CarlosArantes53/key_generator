@@ -1,4 +1,5 @@
-import { ConversionError, measure, toMillimetersZUp } from './geometry'
+import { serveOperations } from '../workerHost'
+import { measure, toMillimetersZUp } from './geometry'
 import { readModel } from './readers'
 import { writeModel } from './writers'
 
@@ -42,20 +43,4 @@ const OPERATIONS = {
   },
 }
 
-function describeError(error) {
-  if (error instanceof ConversionError) return error.message
-  console.error(error)
-  if (/memory|allocation|invalid (string|array|typed array) length/i.test(error?.message || '')) {
-    return 'O modelo é grande demais para a memória do navegador.'
-  }
-  return 'Não foi possível converter este arquivo. Ele pode estar corrompido ou usar um recurso não suportado.'
-}
-
-self.onmessage = async ({ data: { operation, args } }) => {
-  try {
-    const { result, transfer = [] } = await OPERATIONS[operation](...args)
-    self.postMessage({ result }, transfer)
-  } catch (error) {
-    self.postMessage({ error: describeError(error) })
-  }
-}
+serveOperations(OPERATIONS, { tooLarge: 'O modelo é grande demais para a memória do navegador.' })

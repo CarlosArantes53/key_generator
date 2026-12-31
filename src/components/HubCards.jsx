@@ -204,22 +204,56 @@ function QrArtifactCard({ theme }) {
   )
 }
 
+const DOCUMENTS = { kind: 'documentos', formats: ['PDF', 'DOCX', 'EPUB', 'ODT'] }
+const MODELS = { kind: 'modelos 3D', formats: ['STL', 'STEP', 'GLB', '3MF'] }
+
+// A quantidade de cenas define os tempos de artifact-swap em animations.css
+const CONVERSION_SCENES = [
+  { ...DOCUMENTS, from: 'artigo.docx', to: 'artigo.pdf' },
+  { ...MODELS, from: 'peca.step', to: 'peca.3mf' },
+  { ...DOCUMENTS, from: 'livro.pdf', to: 'livro.epub' },
+  { ...MODELS, from: 'vaso.stl', to: 'vaso.glb' },
+]
+const SCENE_SECONDS = 4
+
+/** Mostra uma cena por vez no mesmo lugar, do tamanho da maior, para o cartão não pular. */
+function SceneSwap({ children }) {
+  return (
+    <span className="artifact-swap">
+      {CONVERSION_SCENES.map((scene, i) => (
+        <span key={i} style={{ animationDelay: `${(i - CONVERSION_SCENES.length) * SCENE_SECONDS}s` }}>
+          {children(scene)}
+        </span>
+      ))}
+    </span>
+  )
+}
+
 function ConverterArtifactCard({ theme }) {
   const isOcean = theme === 'ocean'
   return (
     <div className="artifact-card artifact-converter">
-      <div className="artifact-top">
-        <span className="artifact-file">peca.step</span>
-        <span className="artifact-converter-arrow" aria-hidden="true">→</span>
-        <span className="artifact-file">peca.3mf</span>
-      </div>
-      <h2 className="artifact-title">Conversão de arquivo</h2>
-      <div className="artifact-chips">
-        <span>STL</span>
-        <span>STEP</span>
-        <span>GLB</span>
-        <span>3MF</span>
-      </div>
+      <SceneSwap>
+        {({ from, to }) => (
+          <span className="artifact-top">
+            <span className="artifact-file">{from}</span>
+            <span className="artifact-converter-arrow">→</span>
+            <span className="artifact-file">{to}</span>
+          </span>
+        )}
+      </SceneSwap>
+      <h2 className="artifact-title">
+        Converter <SceneSwap>{({ kind }) => kind}</SceneSwap>
+      </h2>
+      <SceneSwap>
+        {({ formats }) => (
+          <span className="artifact-chips">
+            {formats.map((format) => (
+              <span key={format}>{format}</span>
+            ))}
+          </span>
+        )}
+      </SceneSwap>
       {isOcean && <CursorPill label="em lote" color="#0369a1" className="patrol-1" />}
     </div>
   )
@@ -274,7 +308,7 @@ const HUB_SLOTS = [
     id: 'converter',
     tool: 'converter',
     keygenTab: null,
-    ariaLabel: 'Abrir Conversão de arquivo',
+    ariaLabel: 'Converter documentos e modelos 3D',
     slotClass: 'slot-bc',
     tilt: -1.5,
     depth: 1.1,

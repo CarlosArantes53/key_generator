@@ -63,6 +63,19 @@
   50%, 100% { border-right-color: transparent; }
 }
 
+/* 4 cenas: cada uma fica 1/4 do ciclo, e a saída de uma coincide com a entrada da próxima */
+@keyframes artifact-swap {
+  0%, 22% { opacity: 1; transform: translateY(0); }
+  25% { opacity: 0; transform: translateY(-70%); }
+  25.01%, 97% { opacity: 0; transform: translateY(70%); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes artifact-swap-fade {
+  0%, 22%, 100% { opacity: 1; }
+  25%, 97% { opacity: 0; }
+}
+
 .ocean-float-slow {
   animation: ocean-float-slow 6.4s ease-in-out infinite;
 }
@@ -99,4 +112,7 @@
   .artifact-typewriter-text.is-active {
     animation: none !important;
   }
+
+  /* A troca continua, porque informa os dois tipos de conversão, mas sem movimento */
+  .artifact-swap > span { animation-name: artifact-swap-fade; }
 }

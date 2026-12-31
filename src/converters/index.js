@@ -1,3 +1,4 @@
+import document from './document/definition'
 import model3d from './model3d/definition'
 
 /*
@@ -6,8 +7,10 @@ import model3d from './model3d/definition'
  *
  * definition = {
  *   id, label,
+ *   icon: traçado (atributo `d`) de um ícone 24 × 24,
  *   inputs:  { [ext]: { label, options?: { [optionId]: valorPadrão } } },
- *   outputs: [{ id, label, ext, hint }],
+ *   outputs: [{ id, label, ext, hint }],   // o mesmo `label` da entrada indica o mesmo formato
+ *   note?: 'o que a conversão preserva',
  *   options?: { [optionId]: { label, choices: [[valor, rótulo]] } },
  *   unsupported?: { [ext]: 'orientação para o usuário' },
  *   createEngine: () => Promise<engine>,
@@ -20,7 +23,7 @@ import model3d from './model3d/definition'
  * }
  * As bibliotecas pesadas devem ficar atrás de createEngine/loadPreview (import dinâmico).
  */
-export const CONVERTERS = [model3d]
+export const CONVERTERS = [document, model3d]
 
 export function getExtension(filename) {
   const dot = filename.lastIndexOf('.')
@@ -38,7 +41,6 @@ export function getUnsupportedHint(ext) {
   return null
 }
 
-export const ACCEPTED_EXTENSIONS = CONVERTERS.flatMap((converter) =>
-  // Os não suportados entram para que o seletor os mostre e a orientação apareça
-  Object.keys({ ...converter.inputs, ...converter.unsupported }).map((ext) => `.${ext}`)
-).join(',')
+/** Valor de `accept`. Os não suportados entram para que o seletor os mostre e a orientação apareça. */
+export const acceptedExtensions = ({ inputs, unsupported }) =>
+  Object.keys({ ...inputs, ...unsupported }).map((ext) => `.${ext}`).join(',')

@@ -22,7 +22,15 @@ export default function Footer({ activeTool }) {
       )}
       {activeTool === 'converter' && (
         <>
-          leitura de STEP e IGES por{' '}
+          PDF por{' '}
+          <a href="https://mozilla.github.io/pdf.js/" target="_blank" rel="noreferrer">
+            pdf.js
+          </a>{' '}
+          e{' '}
+          <a href="https://pdfmake.github.io/docs/" target="_blank" rel="noreferrer">
+            pdfmake
+          </a>{' '}
+          · STEP e IGES por{' '}
           <a href="https://github.com/kovacsv/occt-import-js" target="_blank" rel="noreferrer">
             occt-import-js
           </a>{' '}

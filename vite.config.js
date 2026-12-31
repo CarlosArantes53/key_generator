@@ -72,11 +72,20 @@ export default defineConfig({
   build: {
     target: 'es2022',
   },
-  // O worker de conversão carrega o OpenCascade sob demanda, o que exige módulos ES
+  // Os workers de conversão carregam as bibliotecas sob demanda, o que exige módulos ES
   worker: {
     format: 'es',
   },
+  // Importadas só dentro dos workers, onde o Vite não as procura ao iniciar
   optimizeDeps: {
-    include: ['occt-import-js'],
+    include: [
+      'fflate',
+      'htmlparser2',
+      'marked',
+      'occt-import-js',
+      'pdfjs-dist/legacy/build/pdf.mjs',
+      'pdfjs-dist/legacy/build/pdf.worker.mjs',
+      'pdfmake/build/pdfmake',
+    ],
   },
 })

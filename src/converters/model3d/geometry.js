@@ -1,4 +1,5 @@
 import { Color, Matrix3, Matrix4, SRGBColorSpace } from 'three'
+import { ConversionError } from '../errors'
 
 /*
  * Representação comum a todos os formatos:
@@ -7,9 +8,6 @@ import { Color, Matrix3, Matrix4, SRGBColorSpace } from 'three'
  * `colors` (por vértice) e `color` (peça inteira) são RGB linear; `group` junta as peças
  * que formam um mesmo objeto, para que montagens não se separem no fatiador.
  */
-
-/** Erro cuja mensagem pode ser mostrada como está ao usuário. */
-export class ConversionError extends Error {}
 
 export const MM_PER_UNIT = { micron: 0.001, mm: 1, cm: 10, m: 1000, in: 25.4, ft: 304.8 }
 export const DEFAULT_COLOR = new Color('#b4bcc4').toArray()

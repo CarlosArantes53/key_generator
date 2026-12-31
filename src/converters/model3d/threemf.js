@@ -1,6 +1,7 @@
 import { Matrix4 } from 'three'
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
-import { ConversionError, DEFAULT_COLOR, hexToLinear, linearToHex, transformPart, weld } from './geometry'
+import { ConversionError } from '../errors'
+import { DEFAULT_COLOR, hexToLinear, linearToHex, transformPart, weld } from './geometry'
 
 /*
  * Leitor e gravador 3MF sem DOM, para rodar em Web Worker.

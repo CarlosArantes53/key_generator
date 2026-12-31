@@ -1075,6 +1075,27 @@ body {
   justify-content: flex-start;
 }
 
+.artifact-converter .artifact-chips { margin-top: 0; }
+
+/* Cenas empilhadas na mesma célula: aparece uma de cada vez */
+.artifact-swap {
+  display: grid;
+  overflow: hidden;
+}
+
+.artifact-swap > span {
+  grid-area: 1 / 1;
+  animation: artifact-swap 16s ease-in-out infinite;
+}
+
+.artifact-title .artifact-swap {
+  display: inline-grid;
+  vertical-align: bottom;
+  color: var(--accent-deep, var(--accent));
+}
+
+.hub-slot.is-dimmed .artifact-swap > span { animation-play-state: paused; }
+
 .artifact-converter-arrow {
   color: var(--accent-deep, var(--accent));
   font-weight: 700;

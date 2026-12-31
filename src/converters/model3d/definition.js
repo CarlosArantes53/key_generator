@@ -4,6 +4,7 @@ const CAD = { quality: 'standard' }
 export default {
   id: 'model3d',
   label: 'Modelos 3D',
+  icon: 'M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z M4 7.5l8 4.5 8-4.5 M12 12v9',
   inputs: {
     stl: { label: 'STL', options: MESH_WITHOUT_UNIT },
     obj: { label: 'OBJ', options: MESH_WITHOUT_UNIT },

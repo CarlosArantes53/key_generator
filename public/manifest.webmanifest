@@ -1,7 +1,7 @@
 {
   "name": "DevSwiss — Canivete Suíço do Dev",
   "short_name": "DevSwiss",
-  "description": "Senhas criptográficas com análise de entropia, chaves OpenSSH, Git Code Compare, QR Code Studio vetorial e conversão de arquivos 100% local.",
+  "description": "Senhas criptográficas com análise de entropia, chaves OpenSSH, Git Code Compare, QR Code Studio vetorial e conversão de documentos e modelos 3D 100% local.",
   "start_url": "/key_generator/",
   "scope": "/key_generator/",
   "display": "standalone",

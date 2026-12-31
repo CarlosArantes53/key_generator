@@ -257,7 +257,7 @@ export default function App() {
           </h1>
 
           <p className="hub-tagline">
-            Senhas criptográficas com análise de entropia, chaves OpenSSH, comparador Git Myers Diff, QR Code Studio vetorial e conversão de arquivos.
+            Senhas criptográficas com análise de entropia, chaves OpenSSH, comparador Git Myers Diff, QR Code Studio vetorial e conversão de documentos e modelos 3D.
           </p>
 
           <div className="hub-ctas">

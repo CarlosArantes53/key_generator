@@ -1,4 +1,5 @@
-import { ConversionError, DEFAULT_COLOR, fromSoup, srgbToLinear } from './geometry'
+import { ConversionError } from '../errors'
+import { DEFAULT_COLOR, fromSoup, srgbToLinear } from './geometry'
 import { triangulate } from './polygons'
 
 const TYPES = {
