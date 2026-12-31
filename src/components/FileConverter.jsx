@@ -45,7 +45,19 @@ function formatBytes(bytes) {
   return `${value.toLocaleString('pt-BR', { maximumFractionDigits: unit ? 1 : 0 })} ${units[unit]}`
 }
 
-const listLabels = (formats) => [...new Set(formats.map((format) => format.label))].join(', ')
+function FormatTags({ title, formats }) {
+  const labels = [...new Set(formats.map((format) => format.label))]
+  return (
+    <dd>
+      <span className="fc-formats-title">{title}</span>
+      <ul className="fc-tags">
+        {labels.map((label) => (
+          <li key={label} className="fc-tag">{label}</li>
+        ))}
+      </ul>
+    </dd>
+  )
+}
 
 const outputName = (filename, ext) => `${filename.slice(0, filename.lastIndexOf('.'))}.${ext}`
 
@@ -387,12 +399,8 @@ export default function FileConverter() {
             {CONVERTERS.map((converter) => (
               <div key={converter.id}>
                 <dt>{converter.label}</dt>
-                <dd>
-                  <span>Entrada</span> {listLabels(Object.values(converter.inputs))}
-                </dd>
-                <dd>
-                  <span>Saída</span> {listLabels(converter.outputs)}
-                </dd>
+                <FormatTags title="Entrada" formats={Object.values(converter.inputs)} />
+                <FormatTags title="Saída" formats={converter.outputs} />
               </div>
             ))}
           </dl>
